@@ -112,7 +112,7 @@ router.get('/ho-so/:id', (req, res) => {
   const others = all(`SELECT * FROM registrations WHERE student_id=? AND id != ? ORDER BY id DESC`, reg.student_id, reg.id);
   res.render('admin/registration', {
     title: `Hồ sơ ${reg.mssv}`, reg, cards, payments, sessions, incidents, others,
-    activeCard: cards.find((c) => c.status === 'active'), VEHICLE_TYPES: U.VEHICLE_TYPES, depositHeld: R.depositHeld(reg.id),
+    activeCard: cards.find((c) => c.status === 'active'), VEHICLE_TYPES: U.VEHICLE_TYPES,
   });
 });
 
@@ -125,7 +125,7 @@ router.post('/ho-so/:id/:action', (req, res) => {
     switch (req.params.action) {
       case 'duyet':
         R.approve(id, staffId);
-        req.flash('success', 'Đã duyệt hồ sơ. Sinh viên mang thẻ SV đến nhà xe để nhận vé và đóng phí.');
+        req.flash('success', 'Đã duyệt hồ sơ. Sinh viên đến nhà xe đóng phí để nhận thẻ từ.');
         break;
       case 'tu-choi':
         R.reject(id, staffId, b.note);
@@ -133,8 +133,8 @@ router.post('/ho-so/:id/:action', (req, res) => {
         break;
       case 'cap-the': {
         if (!b.paid) throw new R.BizError('Hãy xác nhận đã thu tiền trước khi cấp thẻ.');
-        const r = R.issueCard(id, b.uid, staffId, method, b.card_kind, b.uid2);
-        req.flash('success', `${r.kind === 'student' ? 'Đã liên kết thẻ sinh viên' : 'Đã cấp thẻ từ'} ${r.uid}, thu ${U.fmtMoney(r.total)}. Vé có hạn đến ${U.fmtDate(r.expires)}.`);
+        const r = R.issueCard(id, b.uid, staffId, method);
+        req.flash('success', `Đã cấp thẻ từ ${r.uid}, thu ${U.fmtMoney(r.total)}. Vé có hạn đến ${U.fmtDate(r.expires)}.`);
         break;
       }
       case 'gia-han': {
@@ -148,14 +148,8 @@ router.post('/ho-so/:id/:action', (req, res) => {
         req.flash('success', 'Đã khoá thẻ. Thẻ này sẽ bị từ chối tại cổng.');
         break;
       case 'cap-lai': {
-        const r = R.replaceCard(id, b.uid, staffId, !!b.charge_deposit, method, b.card_kind, b.uid2);
-        req.flash('success', r.kind === 'student' ? `Đã liên kết thẻ sinh viên ${r.uid}.` : `Đã cấp thẻ mới ${r.uid}.`);
-        break;
-      }
-      case 'tra-the': {
-        const r = R.returnCard(id, staffId, !!b.refund, method);
-        const what = r.kind === 'student' ? 'Đã huỷ liên kết thẻ sinh viên' : 'Đã thu hồi thẻ';
-        req.flash('success', r.refundAmount ? `${what} và hoàn cọc ${U.fmtMoney(r.refundAmount)}.` : `${what}, kết thúc vé tháng.`);
+        const r = R.replaceCard(id, b.uid, staffId, !!b.charge_deposit, method);
+        req.flash('success', `Đã cấp thẻ mới ${r.uid}${r.fee ? `, thu cọc làm thẻ ${U.fmtMoney(r.fee)}` : ''}. Thẻ cũ đã bị huỷ.`);
         break;
       }
       case 'sua-xe': {
@@ -259,7 +253,7 @@ router.get('/thu-phi', (req, res) => {
   const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : U.todayStr().slice(0, 7);
   const rows = paymentRows(month);
   const sum = (t) => rows.filter((r) => r.type === t).reduce((a, r) => a + r.amount, 0);
-  const totals = { deposit: sum('deposit'), monthly: sum('monthly'), refund: sum('refund') };
+  const totals = { deposit: sum('deposit'), monthly: sum('monthly'), refund: sum('refund') }; // refund: hoàn cọc, chỉ còn trong dữ liệu cũ
   totals.net = totals.deposit + totals.monthly + totals.refund;
   // Đối soát: số tháng đã thu phải khớp số tiền theo đơn giá hiện hành
   const monthsSold = rows.filter((r) => r.type === 'monthly').reduce((a, r) => a + r.months, 0);
@@ -349,7 +343,7 @@ router.get('/cai-dat', (req, res) => {
 router.post('/cai-dat', (req, res) => {
   const b = req.body;
   const nums = {
-    monthly_fee: [1000, 1e7, 'Phí gửi xe tháng'], deposit_fee: [0, 1e7, 'Cọc thẻ từ'], student_deposit_fee: [0, 1e7, 'Cọc thẻ sinh viên'],
+    monthly_fee: [1000, 1e7, 'Phí gửi xe tháng'], deposit_fee: [0, 1e7, 'Cọc làm thẻ'],
     double_scan_seconds: [0, 600, 'Chống quẹt lặp'], expiring_days: [0, 60, 'Báo sắp hết hạn'],
   };
   const bad = [];

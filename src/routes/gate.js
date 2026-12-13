@@ -2,7 +2,7 @@
 const express = require('express');
 const { one, all, run, getSettings } = require('../db');
 const { requireStaff } = require('../auth');
-const { nowStr, plateKey, MANUAL_REASONS, INCIDENT_TYPES } = require('../utils');
+const { nowStr, plateKey, daysLeft, MANUAL_REASONS, INCIDENT_TYPES } = require('../utils');
 const G = require('../services/gate');
 
 const router = express.Router();
@@ -44,12 +44,38 @@ router.post('/api/gate/plate-mismatch', staffOnly, (req, res) => {
 
 // ---------- Trang dành cho bảo vệ ----------
 router.get('/bao-ve', staffOnly, (req, res) => {
-  // Danh sách thẻ đang dùng để mô phỏng quẹt khi chưa có đầu đọc
-  const demoCards = all(
-    `SELECT c.uid, s.full_name, r.plate FROM cards c JOIN registrations r ON r.id=c.registration_id JOIN students s ON s.id=r.student_id
-     WHERE c.status IN ('active','locked') ORDER BY s.full_name LIMIT 60`
+  // Danh sách thẻ để mô phỏng quẹt khi chưa có đầu đọc, chia nhóm theo trạng thái thẻ để dễ thử từng tình huống
+  const expiringDays = getSettings().expiring_days;
+  const rows = all(
+    `SELECT c.uid, c.status AS card_status, s.full_name, s.mssv, r.plate, r.status AS reg_status, r.expires_on,
+       EXISTS(SELECT 1 FROM parking_sessions p WHERE p.registration_id=r.id AND p.time_out IS NULL) AS in_lot
+     FROM cards c JOIN registrations r ON r.id=c.registration_id JOIN students s ON s.id=r.student_id
+     WHERE c.status IN ('active','locked')
+        OR (c.status='returned' AND NOT EXISTS(SELECT 1 FROM cards c2 WHERE c2.uid=c.uid AND c2.status IN ('active','locked')))
+     ORDER BY s.full_name`
   );
-  res.render('guard/gate', { title: 'Cổng kiểm soát', demoCards, area: 'guard' });
+  const GROUPS = [
+    ['open', 'Thẻ mở – vé còn hạn'],
+    ['expiring', `Thẻ mở – vé sắp hết hạn (≤ ${expiringDays} ngày)`],
+    ['expired', 'Thẻ mở – vé đã hết hạn'],
+    ['locked', 'Thẻ đã khoá (báo mất)'],
+    ['returned', 'Thẻ đã huỷ (đã đổi thẻ mới)'],
+  ];
+  const demoGroups = GROUPS.map(([key, label]) => ({ key, label, cards: [] }));
+  const byKey = Object.fromEntries(demoGroups.map((g) => [g.key, g]));
+  for (const c of rows) {
+    const left = daysLeft(c.expires_on);
+    let key, status;
+    if (c.card_status === 'returned') { key = 'returned'; status = 'ĐÃ HUỶ'; }
+    else if (c.card_status === 'locked') { key = 'locked'; status = 'KHOÁ'; }
+    else if (c.reg_status !== 'active' || left === null || left < 0) { key = 'expired'; status = left === null ? 'HẾT HIỆU LỰC' : `HẾT HẠN ${-left} ngày`; }
+    else if (left <= expiringDays) { key = 'expiring'; status = `SẮP HẾT – còn ${left} ngày`; }
+    else { key = 'open'; status = `MỞ – còn ${left} ngày`; }
+    const g = byKey[key];
+    if (g.cards.length >= 25) continue; // mỗi nhóm tối đa 25 thẻ cho gọn
+    g.cards.push({ ...c, status });
+  }
+  res.render('guard/gate', { title: 'Cổng kiểm soát', demoGroups: demoGroups.filter((g) => g.cards.length), area: 'guard' });
 });
 
 router.get('/bao-ve/thu-cong', staffOnly, (req, res) => {

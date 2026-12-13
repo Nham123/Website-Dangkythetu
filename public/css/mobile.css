@@ -52,16 +52,10 @@
   .hl-item:nth-child(even) { border-left: 1px solid #e3e9f1; }
   .hl-item span:not(.hl-ic) { font-size: .78rem; }
 
-  /* Hai loại thẻ: tổng tiền và nút xếp dọc, nút rộng hết khung */
-  .kind-visual { padding: 1.4rem 1.1rem; }
-  .kind-body { padding: 1.15rem 1.1rem 1.2rem; }
-  .kind-foot { display: grid; grid-template-columns: 1fr; text-align: center; gap: .75rem; }
-  .kind-foot .btn { width: 100%; padding: .65rem; }
-
-  /* Trên thẻ có gì: nút chuyển loại thẻ chia đôi */
-  #tren-the .sec-kicker, #tren-the .sec-title { text-align: center; }
-  .anat-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .anat-tabs button { padding: .5rem .4rem; font-size: .84rem; }
+  /* Thẻ từ: canh giữa tiêu đề, nhãn đặc điểm xếp giữa */
+  #the-tu .sec-kicker, #the-tu .sec-title, #the-tu .anat-lead { text-align: center; }
+  .tu-facts { justify-content: center; margin-top: 1.4rem; }
+  .tu-fact { font-size: .8rem; }
 
   /* Bốn bước: lưới 2×2 gọn */
   #huong-dan .row { --bs-gutter-x: .75rem; --bs-gutter-y: .75rem; }
@@ -83,24 +77,12 @@
   .bento figcaption { padding: .55rem .8rem; }
   .bento figcaption b { font-size: .86rem; }
 
-  /* Phí: hai thẻ cạnh nhau */
-  .fee-m { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
-  .fee-m-card { position: relative; background: #fff; border: 1px solid #dfe7f1; border-radius: .9rem; padding: .85rem .8rem; display: flex; flex-direction: column; gap: .45rem; }
-  .fee-m-card.rec { border-color: var(--ued-blue); box-shadow: 0 0 0 3px rgba(30, 115, 190, .1); }
-  .fee-m-h { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; padding: .35rem 0 .5rem; border-bottom: 1px solid #edf1f6; }
-  .fee-m-h i { font-size: 1.25rem; color: var(--ued-blue); }
-  .fee-m-h b { font-size: .86rem; color: #0f2747; }
-  .fee-m-h .fee-rec { position: absolute; top: -.62rem; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .66rem; font-weight: 700; color: #fff; background: var(--ued-blue); padding: .12rem .6rem; border-radius: 99px; }
-  .fee-m-row, .fee-m-total { display: flex; justify-content: space-between; align-items: baseline; font-size: .8rem; color: #5b6b7f; }
-  .fee-m-row b { color: #0f2747; font-size: .86rem; }
-  .fee-m-total { flex-direction: column; align-items: center; margin-top: auto; padding-top: .55rem; border-top: 1px dashed #cfdbe9; }
-  .fee-m-total b { font-size: 1.2rem; font-weight: 800; color: var(--ued-blue-dark); }
-  .fee-m-next { grid-column: span 2; text-align: center; background: #eef4fb; border-radius: .9rem; padding: .7rem; font-size: .84rem; color: #5b6b7f; }
-  .fee-m-next b { display: block; color: #0f2747; font-size: 1rem; }
-  .fee-m-next em { display: block; font-style: normal; font-size: .75rem; margin-top: .15rem; }
-  #phi .col-lg-5 > p { text-align: center; }
-  #phi .ued-title { text-transform: none; color: #0f2747; font-weight: 800; font-size: 1.45rem; padding-bottom: 0; margin-bottom: 1rem; }
-  #phi .ued-title::after { display: none; }
+  .faq-more { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 1.2rem 1rem; }
+  .faq-more-btns { grid-column: 1; justify-content: center; }
+  .faq-more-btns .btn { flex: 1 1 140px; }
+  .plan { padding: 1.3rem 1.15rem 1.2rem; }
+  .plan-price { text-align: center; }
+  .plan-price b { font-size: 2.2rem; }
   #phi .col-lg-7 { margin-top: 2rem; }
   #faq .accordion-button { font-size: .92rem; padding: .9rem 1rem; }
 
@@ -155,7 +137,7 @@
   .row > [class*="col"] > .kpi-card, .row > [class*="col"] > a > .kpi-card { min-height: 100%; }
   .kpi-card { flex-direction: row; align-items: center; gap: .6rem; padding: .75rem; }
   .kpi-card .kpi-ic { width: 36px; height: 36px; font-size: 1rem; border-radius: .65rem; }
-  .kpi-v { font-size: 1.12rem; }
+  .kpi-v { --kpi-fs: 1.12rem; }
   .kpi-l { font-size: .72rem; line-height: 1.3; margin-top: .15rem; }
 
   .kpi-card > div:last-child { min-width: 0; }

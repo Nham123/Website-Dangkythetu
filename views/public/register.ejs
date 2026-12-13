@@ -5,7 +5,7 @@
   const err = (k) => errors[k] ? `<div class="invalid-feedback">${errors[k]}</div>` : '';
   const vIcons = { 'Xe máy': 'scooter', 'Xe máy điện': 'lightning-charge', 'Xe đạp điện': 'battery-charging', 'Xe đạp': 'bicycle' };
   const curType = v('vehicle_type') || 'Xe máy';
-  const total = u.firstFee(settings, v('card_kind') === 'rfid' ? 'rfid' : 'student').total;
+  const fee = u.firstFee(settings);
 %>
 <section class="reg-hero photo" style="--photo:url(/img/anh/banner-2.jpg)">
   <div class="container">
@@ -117,7 +117,6 @@
                 <%- err('vehicle_desc') %></div>
             </div>
           </div>
-          <%- include('../partials/card-kind', { cur: v('card_kind') || 'student' }) %>
         </section>
 
         <section class="reg-sec" data-sec="3">
@@ -152,7 +151,7 @@
           <label class="agree <%= inv('agree') ? 'bad' : '' %>" for="agree">
             <input class="form-check-input" type="checkbox" name="agree" value="1" id="agree" <%= v('agree') ? 'checked' : '' %>>
             <span>Tôi xác nhận thông tin trên là đúng, đồng ý để Nhà trường sử dụng thông tin này <b>chỉ cho mục đích quản lý gửi xe</b>,
-              và đồng ý đóng <b id="agreeTotal"><%= u.fmtMoney(total) %></b> <span id="agreeWhat">(cọc thẻ + phí tháng đầu)</span> khi nhận vé.</span>
+              và đồng ý đóng <b><%= u.fmtMoney(fee.total) %></b> (<%= fee.deposit ? 'cọc làm thẻ không hoàn lại + ' : '' %>phí tháng đầu) khi nhận thẻ.</span>
           </label>
           <% if (errors.agree) { %><div class="text-danger small mt-1"><%= errors.agree %></div><% } %>
           <div class="reg-actions">
@@ -167,8 +166,7 @@
       <div class="reg-side">
         <div class="side-label"><i class="bi bi-eye"></i> Xem trước thẻ của bạn</div>
         <% const pv = { live: true, vtype: curType, expLabel: 'Hiệu lực', exp: '1 tháng', expNote: 'Chờ duyệt', plateCls: 'empty' }; %>
-        <div class="pv pv-student"><%- include('../partials/pass', { pass: { ...pv, kind: 'student' } }) %></div>
-        <div class="pv pv-rfid"><%- include('../partials/pass', { pass: { ...pv, kind: 'rfid' } }) %></div>
+        <div class="pv"><%- include('../partials/pass', { pass: pv }) %></div>
 
         <div class="progress-box">
           <div class="d-flex justify-content-between small fw-semibold mb-1"><span>Hoàn thành phiếu</span><span id="pctTxt">0%</span></div>
@@ -177,20 +175,19 @@
 
         <div class="fee-card">
           <div class="side-label mb-2">Phí khi nhận thẻ</div>
-          <div class="fee-row" id="feeDeposit"><span><i class="bi bi-arrow-counterclockwise"></i> Cọc thẻ từ <em>hoàn lại khi trả thẻ</em></span><b><%= u.fmtMoney(settings.deposit_fee) %></b></div>
-          <div class="fee-row" id="feeStu"><span><i class="bi bi-person-vcard"></i> Cọc dùng thẻ sinh viên <em><%= settings.student_deposit_fee ? 'hoàn lại khi kết thúc vé' : 'không cần cọc' %></em></span><b><%= u.fmtMoney(settings.student_deposit_fee) %></b></div>
+          <div class="fee-row"><span><i class="bi bi-credit-card-2-front"></i> Cọc làm thẻ từ <em>không hoàn lại, giữ luôn thẻ</em></span><b><%= u.fmtMoney(settings.deposit_fee) %></b></div>
           <div class="fee-row"><span><i class="bi bi-calendar-month"></i> Phí tháng đầu</span><b><%= u.fmtMoney(settings.monthly_fee) %></b></div>
-          <div class="fee-total"><span>Tổng thanh toán</span><b id="feeTotal" data-deposit="<%= settings.deposit_fee %>" data-stu-deposit="<%= settings.student_deposit_fee %>" data-monthly="<%= settings.monthly_fee %>"><%= u.fmtMoney(total) %></b></div>
+          <div class="fee-total"><span>Tổng thanh toán</span><b><%= u.fmtMoney(fee.total) %></b></div>
           <div class="fee-note">Đóng tại nhà xe khi nhận thẻ (tiền mặt hoặc chuyển khoản). Gia hạn <%= u.fmtMoney(settings.monthly_fee) %>/tháng.</div>
         </div>
 
         <div class="help-card">
           <i class="bi bi-info-circle-fill"></i>
-          <div>Mang <b>thẻ sinh viên</b> khi đến nhận vé: nhân viên đối chiếu MSSV và quẹt thẻ 2 lần để liên kết. Không bao giờ nhập số thẻ ngân hàng vào hệ thống.</div>
+          <div>Sau khi hồ sơ được duyệt, mang <b>thẻ sinh viên</b> đến nhà xe để đối chiếu MSSV và nhận <b>thẻ từ</b> do nhà xe cấp. Cọc làm thẻ không hoàn lại, bạn giữ luôn thẻ, không cần trả.</div>
         </div>
       </div>
     </div>
   </div>
 </div>
-<script src="/js/register.js"></script>
+<script src="<%= asset('/js/register.js') %>"></script>
 <%- include('../partials/bottom') %>

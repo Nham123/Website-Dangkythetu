@@ -84,47 +84,17 @@
     return 'TỪ CHỐI';
   }
 
-  // Thẻ sinh viên đã liên kết: vẽ theo mẫu thẻ sinh viên (views/partials/scard.ejs)
-  function scardHtml(p, r, tone, expTxt) {
-    const deny = r.level === 'danger';
-    const fac = String(p.faculty || '').replace(/^Khoa /, '');
-    return `<div class="scard appear ${deny ? 'dim' : ''}">
-        <span class="sc-band"></span><img class="sc-wm" src="${esc(LOGO)}" alt="">
-        <div class="sc-in">
-          <div class="sc-head"><img class="sc-logo" src="${esc(LOGO)}" alt="">
-            <div class="sc-org"><span>ĐẠI HỌC ĐÀ NẴNG</span><b>TRƯỜNG ĐẠI HỌC SƯ PHẠM</b><i></i><em>THẺ SINH VIÊN</em></div></div>
-          <div class="sc-park"><b>P</b><span>GỬI XE<br>VÉ THÁNG</span></div>
-          <div class="sc-mid">
-            <div class="sc-left"><span class="sc-tri"></span><span class="sc-chip"></span><span class="sc-nfc"><i class="bi bi-wifi"></i></span></div>
-            <div class="sc-info">
-              <div class="sc-name">${esc(p.full_name)}</div>
-              <div class="sc-row"><span>Lớp:</span><b>${esc(p.class_name)}</b></div>
-              <div class="sc-row"><span>Khoa:</span><b>${esc(fac)}</b></div>
-              <div class="sc-row"><span>Xe:</span><b>${esc(p.vehicle_type)} <small>${esc(p.vehicle_desc || '')}</small></b></div>
-              <div class="sc-row"><span>Hạn vé:</span><b>${esc(p.expires_text || '—')}</b><em class="sc-tone ${tone}">${expTxt}</em></div>
-            </div>
-          </div>
-          <div class="sc-right"><div class="sc-photo"><i class="bi bi-person-fill"></i></div>
-            <div class="sc-mssv"><span>Mã sinh viên:</span><b>${esc(p.mssv)}</b></div></div>
-          <div class="sc-foot"><span class="sc-k">Biển số</span><b class="sc-plate">${esc(p.plate)}</b>${r.uid ? `<span class="sc-uid"><i class="bi bi-broadcast"></i> ${esc(r.uid)}</span>` : ''}</div>
-        </div>
-        ${deny ? `<div class="pass-stamp">${stampText(r)}</div>` : ''}
-      </div>`;
-  }
-
   // Thẻ gửi xe của sinh viên vừa quẹt (mẫu thẻ dùng chung, xem public/css/pass.css)
   function passHtml(p, r) {
     const d = p.days_left;
     const tone = d == null ? '' : d < 0 ? 'bad' : d <= 3 ? 'warn' : 'ok';
     const expTxt = d == null ? 'Chưa kích hoạt' : d < 0 ? `Quá hạn ${-d} ngày` : `Còn ${d} ngày`;
-    if (p.card_kind === 'student') return scardHtml(p, r, tone, expTxt);
     const deny = r.level === 'danger';
     return `<div class="pass appear ${deny ? 'dim' : ''}">
-        <img class="pass-wm" src="${esc(LOGO)}" alt="">
         <div class="pass-in">
           <div class="pass-top"><img class="pass-logo" src="${esc(LOGO)}" alt="">
             <div class="pass-org"><small>ĐẠI HỌC ĐÀ NẴNG</small><b>TRƯỜNG ĐẠI HỌC SƯ PHẠM</b></div><i class="bi bi-wifi pass-nfc"></i></div>
-          <div class="pass-title">THẺ GỬI XE VÉ THÁNG <span class="pass-tag">${p.card_kind === 'student' ? 'THẺ SV' : 'RFID'}</span>${r.uid ? `<span class="pass-uid">${esc(r.uid)}</span>` : ''}</div>
+          <div class="pass-title">THẺ GỬI XE VÉ THÁNG <span class="pass-tag">RFID</span>${r.uid ? `<span class="pass-uid">${esc(r.uid)}</span>` : ''}</div>
           <div class="pass-mid"><div class="pass-chip"></div>
             <div class="pass-who"><div class="pass-name">${esc(p.full_name)}</div>
               <div class="pass-sub"><span>MSSV <b>${esc(p.mssv)}</b></span><span>Lớp <b>${esc(p.class_name)}</b></span></div>

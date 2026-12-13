@@ -8,7 +8,7 @@
   const quick = [
     ['shield-exclamation', 'Mất thẻ', 'Đăng nhập rồi bấm “Báo mất thẻ” để khoá ngay.', '/dang-nhap', 'Đăng nhập'],
     ['calendar-check', 'Xem hạn vé', 'Tra cứu bằng MSSV và biển số, không cần đăng nhập.', '/tra-cuu', 'Tra cứu'],
-    ['pencil-square', 'Chưa có vé tháng', 'Đăng ký online, chọn dùng thẻ sinh viên hoặc thẻ từ.', '/dang-ky', 'Đăng ký'],
+    ['pencil-square', 'Chưa có vé tháng', 'Đăng ký online, xác nhận email rồi nhận thẻ từ tại nhà xe.', '/dang-ky', 'Đăng ký'],
   ];
 %>
 <section class="reg-hero slim photo" style="--photo:url(/img/anh/banner-1.jpg)">
@@ -22,7 +22,8 @@
 
 <div class="container reg-wrap contact-wrap">
   <div class="row g-4">
-    <div class="col-lg-5 order-2 order-lg-1">
+    <%# Cột trái cao bằng form: bản đồ giãn ra lấp phần còn lại. Lối tắt nằm hàng riêng bên dưới, trải hết bề ngang %>
+    <div class="col-lg-5 order-2 order-lg-1 d-flex flex-column">
       <div class="ct-card" data-rv="left">
         <div class="ct-row"><span class="ct-ic"><i class="bi bi-geo-alt"></i></span>
           <div><span class="ct-k">Nơi làm việc</span><b><%= settings.contact_place || 'Cổng sinh viên, Trường Đại học Sư phạm' %></b></div></div>
@@ -37,14 +38,6 @@
             src="https://www.google.com/maps?q=Tr%C6%B0%E1%BB%9Dng%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20S%C6%B0%20ph%E1%BA%A1m%20-%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20%C4%90%C3%A0%20N%E1%BA%B5ng&z=16&output=embed"></iframe>
         </div>
         <a class="ct-maplink" href="https://www.google.com/maps/search/?api=1&query=Tr%C6%B0%E1%BB%9Dng%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20S%C6%B0%20ph%E1%BA%A1m%20%C4%90%C3%A0%20N%E1%BA%B5ng" target="_blank" rel="noopener"><i class="bi bi-map"></i> Mở Google Maps chỉ đường</a>
-      </div>
-
-      <div class="ct-quick" data-rv="left" style="--d:.1s">
-        <div class="side-label mb-2">Có thể bạn không cần gửi câu hỏi</div>
-        <% quick.forEach((q) => { %>
-          <a class="ct-q" href="<%= q[3] %>"><span class="ct-ic sm"><i class="bi bi-<%= q[0] %>"></i></span>
-            <div><b><%= q[1] %></b><span><%= q[2] %></span></div><em><%= q[4] %> <i class="bi bi-arrow-right"></i></em></a>
-        <% }) %>
       </div>
     </div>
 
@@ -118,6 +111,18 @@
           </div>
         </form>
       <% } %>
+    </div>
+
+    <div class="col-12 order-3">
+      <div class="ct-quick" data-rv="up">
+        <div class="side-label mb-2">Có thể bạn không cần gửi câu hỏi</div>
+        <div class="ct-quick-grid">
+          <% quick.forEach((q) => { %>
+            <a class="ct-q" href="<%= q[3] %>"><span class="ct-ic sm"><i class="bi bi-<%= q[0] %>"></i></span>
+              <div><b><%= q[1] %></b><span><%= q[2] %></span></div><em><%= q[4] %> <i class="bi bi-arrow-right"></i></em></a>
+          <% }) %>
+        </div>
+      </div>
     </div>
   </div>
 </div>

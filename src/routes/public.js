@@ -12,9 +12,7 @@ router.get('/', (req, res) => res.render('public/home', { title: 'Trang chủ' }
 
 router.get('/dang-ky', (req, res) => {
   if (req.session.user && req.session.user.role === 'student') return res.redirect('/sinh-vien');
-  // Nút ở trang chủ có thể chọn sẵn loại thẻ: /dang-ky?the=rfid
-  const form = req.query.the === 'rfid' ? { card_kind: 'rfid' } : {};
-  res.render('public/register', { title: 'Đăng ký vé tháng', form, errors: {}, FACULTIES, VEHICLE_TYPES });
+  res.render('public/register', { title: 'Đăng ký vé tháng', form: {}, errors: {}, FACULTIES, VEHICLE_TYPES });
 });
 
 // Kiểm tra dữ liệu form đăng ký; dùng chung cho đăng ký mới và đăng ký lại
@@ -45,7 +43,6 @@ router.post('/dang-ky', (req, res) => {
   if (!f.password || f.password.length < 6) errors.password = 'Mật khẩu tối thiểu 6 ký tự.';
   if (f.password !== f.password2) errors.password2 = 'Mật khẩu nhập lại không khớp.';
   if (!f.agree) errors.agree = 'Bạn cần đồng ý với quy định để gửi đăng ký.';
-  f.card_kind = f.card_kind === 'rfid' ? 'rfid' : 'student';
 
   if (!errors.mssv && one('SELECT id FROM students WHERE mssv=?', f.mssv)) {
     errors.mssv = 'MSSV này đã có tài khoản. Vui lòng đăng nhập để xem hồ sơ.';
@@ -133,8 +130,8 @@ router.post('/dang-ky/xac-nhan', (req, res) => {
     f.mssv, f.full_name.toUpperCase(), f.class_name.toUpperCase(), f.faculty, f.phone, f.email || null, p.pwHash, now, p.channel, now, now
   ).lastInsertRowid;
   run(
-    `INSERT INTO registrations(student_id, plate, plate_key, vehicle_type, vehicle_desc, card_kind, status, created_at) VALUES (?,?,?,?,?,?, 'pending', ?)`,
-    studentId, key === 'XEDAP' ? 'Không biển số' : formatPlate(f.plate), key, f.vehicle_type, f.vehicle_desc || null, f.card_kind === 'rfid' ? 'rfid' : 'student', now
+    `INSERT INTO registrations(student_id, plate, plate_key, vehicle_type, vehicle_desc, status, created_at) VALUES (?,?,?,?,?, 'pending', ?)`,
+    studentId, key === 'XEDAP' ? 'Không biển số' : formatPlate(f.plate), key, f.vehicle_type, f.vehicle_desc || null, now
   );
   delete req.session.pendingReg;
   req.session.user = { role: 'student', id: Number(studentId), name: f.full_name.toUpperCase(), mssv: f.mssv };

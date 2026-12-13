@@ -51,7 +51,7 @@ function fmtTime(s) {
   return s ? s.slice(11, 19) : '—';
 }
 function fmtMoney(n) {
-  return new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
+  return new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' vnđ';
 }
 
 // Chuẩn hoá mã thẻ: bỏ khoảng trắng, dấu ":" "-", viết hoa
@@ -86,19 +86,19 @@ const REG_STATUS = {
   approved: { label: 'Đã duyệt – chờ nhận thẻ', cls: 'info' },
   active: { label: 'Đang sử dụng', cls: 'success' },
   rejected: { label: 'Bị từ chối', cls: 'danger' },
-  cancelled: { label: 'Đã trả thẻ / huỷ', cls: 'secondary' },
+  cancelled: { label: 'Đã kết thúc', cls: 'secondary' },
 };
 
 const CARD_STATUS = {
   active: { label: 'Đang dùng', cls: 'success' },
   locked: { label: 'Đã khoá', cls: 'danger' },
-  returned: { label: 'Đã thu hồi', cls: 'secondary' },
+  returned: { label: 'Đã huỷ', cls: 'secondary' },
 };
 
 const PAYMENT_TYPES = {
-  deposit: 'Cọc thẻ',
+  deposit: 'Cọc làm thẻ',
   monthly: 'Phí gửi xe tháng',
-  refund: 'Hoàn cọc',
+  refund: 'Hoàn cọc (cũ)', // chỉ còn trong dữ liệu cũ: nay cọc làm thẻ không hoàn lại
 };
 const PAYMENT_METHODS = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 
@@ -129,14 +129,14 @@ function ticketState(reg, expiringDays = 3) {
   return { label: 'Còn hạn', cls: 'success' };
 }
 
-// Tiền sinh viên đóng khi nhận vé lần đầu, theo loại thẻ: student = dùng thẻ sinh viên, rfid = thẻ từ nhà xe
-function firstFee(settings, kind) {
-  const deposit = kind === 'student' ? settings.student_deposit_fee || 0 : settings.deposit_fee;
+// Tiền sinh viên đóng khi nhận thẻ lần đầu: cọc làm thẻ (không hoàn lại) + phí tháng đầu
+function firstFee(settings) {
+  const deposit = settings.deposit_fee || 0;
   return { deposit, monthly: settings.monthly_fee, total: deposit + settings.monthly_fee };
 }
 
 // Chủ đề trên form liên hệ
-const CONTACT_TOPICS = ['Đăng ký vé tháng', 'Thẻ và quẹt thẻ', 'Mất thẻ / khoá thẻ', 'Phí, gia hạn và hoàn cọc', 'Góp ý cho nhà xe', 'Khác'];
+const CONTACT_TOPICS = ['Đăng ký vé tháng', 'Thẻ và quẹt thẻ', 'Mất thẻ / khoá thẻ', 'Phí và gia hạn', 'Góp ý cho nhà xe', 'Khác'];
 
 module.exports = {
   CONTACT_TOPICS,

@@ -37,7 +37,7 @@
         <%- include('../partials/pass', { pass: {
               name: st.full_name, mssv: st.mssv, cls: st.class_name, fac: st.faculty,
               plate: pm ? `${pm[1]}-${pm[2]} ${pm[3]}` : reg.plate, plateCls: pm ? '' : 'none',
-              vtype: reg.vehicle_type, vdesc: reg.vehicle_desc, tag: (card ? card.kind : reg.card_kind) === 'student' ? 'THẺ SV' : 'RFID', kind: (card || lockedCard || reg).kind || reg.card_kind,
+              vtype: reg.vehicle_type, vdesc: reg.vehicle_desc, tag: 'RFID',
               uid: card ? '•••• ' + card.uid.slice(-4) : '',
               exp: reg.expires_on ? u.fmtDate(reg.expires_on) : (reg.status === 'pending' ? 'Chờ duyệt' : '—'),
               expNote: left !== null && reg.status === 'active' ? (left >= 0 ? `Còn ${left} ngày` : `Quá hạn ${-left} ngày`) : '',
@@ -64,10 +64,9 @@
                 <p class="text-secondary small mb-3">Thẻ sẽ bị <b>khoá ngay</b>, người khác nhặt được cũng không dùng được.</p>
                 <ul class="lm-steps text-start small">
                   <li><i class="bi bi-1-circle-fill"></i> Trong lúc chờ, bảo vệ tra MSSV để cho xe bạn qua cổng.</li>
-                  <li><i class="bi bi-2-circle-fill"></i> Mang thẻ sinh viên đến nhà xe để nhận thẻ mới.</li>
-                  <% const lostDep = u.firstFee(settings, card.kind).deposit; %>
-                  <li><i class="bi bi-3-circle-fill"></i> <%- card.kind === 'student' ? 'Làm lại thẻ sinh viên rồi đến nhà xe liên kết lại' : 'Nhận thẻ từ mới tại nhà xe' %><%- lostDep ? `, đóng cọc <b>${u.fmtMoney(lostDep)}</b>` : '' %>. Hạn vé giữ nguyên.</li>
-                  <% if (card.kind === 'student') { %><li><i class="bi bi-bank"></i> Thẻ SV cũng là thẻ ngân hàng: báo BIDV để khoá phần thanh toán.</li><% } %>
+                  <li><i class="bi bi-2-circle-fill"></i> Mang thẻ sinh viên đến nhà xe để đối chiếu MSSV.</li>
+                  <% const lostDep = u.firstFee(settings).deposit; %>
+                  <li><i class="bi bi-3-circle-fill"></i> Nhận thẻ từ mới tại nhà xe<%- lostDep ? `, đóng cọc làm thẻ <b>${u.fmtMoney(lostDep)}</b>` : '' %>. Hạn vé giữ nguyên.</li>
                 </ul>
                 <div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-light flex-fill" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-danger flex-fill"><i class="bi bi-lock-fill"></i> Khoá thẻ</button></div>
               </div>
@@ -75,7 +74,7 @@
           </div></div>
         </div>
       <% } else if (lockedCard) { %>
-        <div class="note-card bad"><i class="bi bi-lock-fill"></i><div><b>Thẻ đã bị khoá</b><span>Lúc <%= u.fmtDateTime(lockedCard.closed_at) %>. Mang thẻ sinh viên đến nhà xe để được cấp thẻ mới.</span></div></div>
+        <div class="note-card bad"><i class="bi bi-lock-fill"></i><div><b>Thẻ đã bị khoá</b><span>Lúc <%= u.fmtDateTime(lockedCard.closed_at) %>. Đến nhà xe để được cấp thẻ từ mới.</span></div></div>
       <% } %>
 
       <div class="side-box mt-3">
@@ -102,7 +101,7 @@
       <% if (reg && reg.status === 'pending') { %>
         <div class="note-card info mb-3"><i class="bi bi-hourglass-split"></i><div><b>Hồ sơ đang chờ duyệt</b><span>Gửi lúc <%= u.fmtDateTime(reg.created_at) %>. Bộ phận quản lý nhà xe sẽ kiểm tra MSSV, lớp và biển số.</span></div></div>
       <% } else if (reg && reg.status === 'approved') { %>
-        <div class="note-card ok mb-3"><i class="bi bi-patch-check-fill"></i><div><b>Hồ sơ đã được duyệt, mời bạn đến nhận thẻ</b><% const fee1 = u.firstFee(settings, reg.card_kind); %><span>Mang <b>thẻ sinh viên</b> đến nhà xe và đóng <b><%= u.fmtMoney(fee1.total) %></b> (<%= fee1.deposit ? `cọc ${u.fmtMoney(fee1.deposit)} + ` : '' %>phí tháng đầu <%= u.fmtMoney(fee1.monthly) %>). <%= reg.card_kind === 'student' ? 'Nhân viên sẽ quẹt thẻ sinh viên của bạn 2 lần để liên kết.' : 'Bạn sẽ nhận thẻ từ của nhà xe.' %></span></div></div>
+        <div class="note-card ok mb-3"><i class="bi bi-patch-check-fill"></i><div><b>Hồ sơ đã được duyệt, mời bạn đến nhận thẻ</b><% const fee1 = u.firstFee(settings); %><span>Mang <b>thẻ sinh viên</b> đến nhà xe và đóng <b><%= u.fmtMoney(fee1.total) %></b> (<%= fee1.deposit ? `cọc làm thẻ ${u.fmtMoney(fee1.deposit)}, không hoàn lại + ` : '' %>phí tháng đầu <%= u.fmtMoney(fee1.monthly) %>) để nhận thẻ từ của nhà xe.</span></div></div>
       <% } else if (reg && reg.status === 'active' && left !== null && left < 0) { %>
         <div class="note-card bad mb-3"><i class="bi bi-calendar-x-fill"></i><div><b>Vé đã hết hạn <%= -left %> ngày</b><span>Thẻ sẽ bị từ chối khi vào cổng. Gia hạn tại nhà xe để tiếp tục sử dụng.</span></div></div>
       <% } else if (reg && reg.status === 'active' && left !== null && left <= settings.expiring_days) { %>
@@ -114,7 +113,7 @@
           <% if (reg && reg.status === 'rejected') { %>
             <div class="reg-alert"><i class="bi bi-x-octagon-fill"></i><div><b>Hồ sơ không được duyệt.</b> Lý do: <%= reg.note || 'không ghi' %>. Bạn có thể gửi lại bên dưới.</div></div>
           <% } else if (reg && reg.status === 'cancelled') { %>
-            <div class="reg-alert neutral"><i class="bi bi-archive-fill"></i><div>Vé tháng trước đã kết thúc (đã trả thẻ). Gửi hồ sơ mới nếu muốn tiếp tục.</div></div>
+            <div class="reg-alert neutral"><i class="bi bi-archive-fill"></i><div>Vé tháng trước đã kết thúc. Gửi hồ sơ mới nếu muốn tiếp tục.</div></div>
           <% } %>
           <form method="post" action="/sinh-vien/dang-ky-lai" class="reg-sec last">
             <header><span class="sec-ic"><i class="bi bi-arrow-repeat"></i></span><div><h2>Gửi hồ sơ đăng ký mới</h2><p>Thông tin sinh viên giữ nguyên, chỉ cần nhập phương tiện.</p></div></header>
@@ -128,7 +127,6 @@
               <div class="col-md-6" id="rPlateGroup"><label class="form-label">Biển số xe</label><div class="ic-input"><i class="bi bi-card-text"></i><input name="plate" class="form-control text-uppercase plate-input" placeholder="43B1-123.45" value="<%= reg && reg.plate_key !== 'XEDAP' ? reg.plate : '' %>"></div></div>
               <div class="col-md-6"><label class="form-label">Mô tả xe</label><div class="ic-input"><i class="bi bi-palette"></i><input name="vehicle_desc" class="form-control" placeholder="Hãng, màu" value="<%= reg ? reg.vehicle_desc || '' : '' %>"></div></div>
             </div>
-            <%- include('../partials/card-kind', { cur: reg ? reg.card_kind : 'student', pre: 'rk' }) %>
             <div class="reg-actions"><button class="btn btn-primary btn-lg reg-submit"><i class="bi bi-send-fill"></i> Gửi hồ sơ</button></div>
           </form>
         </div>

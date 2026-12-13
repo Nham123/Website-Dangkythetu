@@ -19,7 +19,7 @@
         ['shield-check', 'ic-green', counts.guards, 'Bảo vệ', 'cổng, thủ công, sự cố'],
         ['lock', 'ic-red', counts.sv_locked + counts.nv_locked, 'Đang bị khoá', `${counts.sv_locked} sinh viên · ${counts.nv_locked} nhân viên`]].forEach(k => { %>
       <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
-        <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div></div></div>
+        <div><div class="kpi-v<%= /vnđ/.test(k[2]) ? ' money' : '' %>"><%= String(k[2]).replace(/ vnđ$/, '') %><% if (/ vnđ$/.test(k[2])) { %><wbr><small class="kpi-unit">vnđ</small><% } %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div></div></div>
     <% }) %>
   </div>
 
@@ -57,8 +57,8 @@
                   <div><div class="fw-semibold text-nowrap"><%= s.full_name %></div><div class="small text-secondary text-nowrap"><%= s.mssv %> · <%= s.class_name %></div></div></div></td>
                 <td class="small text-secondary"><%= s.faculty.replace(/^Khoa /, '') %></td>
                 <td class="small">
-                  <div class="text-nowrap"><i class="bi bi-telephone text-secondary"></i> <%= s.phone || '—' %><% if (s.verified_via === 'sms') { %> <i class="bi bi-patch-check-fill text-success" title="Đã xác minh OTP qua SMS"></i><% } %></div>
-                  <div class="text-secondary text-nowrap"><i class="bi bi-envelope"></i> <%= s.email || '—' %><% if (s.verified_via === 'email') { %> <i class="bi bi-patch-check-fill text-success" title="Đã xác minh OTP qua email"></i><% } %></div>
+                  <div class="text-nowrap"><i class="bi bi-telephone text-secondary"></i> <%= s.phone || '—' %></div>
+                  <div class="text-secondary text-nowrap"><i class="bi bi-envelope"></i> <%= s.email || '—' %><% if (s.verified_at) { %> <i class="bi bi-patch-check-fill text-success" title="Đã xác minh OTP qua email"></i><% } %></div>
                 </td>
                 <td><% if (s.last_reg_id) { %><a href="/quan-tri/ho-so/<%= s.last_reg_id %>" class="badge text-bg-<%= u.REG_STATUS[s.last_status].cls %> text-decoration-none"><%= u.REG_STATUS[s.last_status].label %></a><% if (s.reg_count > 1) { %><div class="small text-secondary"><%= s.reg_count %> hồ sơ</div><% } %><% } else { %><span class="text-secondary small">Chưa có</span><% } %></td>
                 <td class="small text-secondary text-nowrap"><%= s.last_login_at ? u.fmtDateTime(s.last_login_at) : 'Chưa đăng nhập' %></td>

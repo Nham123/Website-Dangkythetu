@@ -187,23 +187,6 @@
 .otp-sum > div:last-child { border-bottom: 0; }
 .otp-sum span { color: #6b7a8c; } .otp-sum b { color: #0f2747; text-align: right; }
 
-/* Chọn loại thẻ dùng để quẹt (thẻ sinh viên / thẻ từ nhà xe) */
-.ck-pick { margin-top: 1.2rem; }
-.ck-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-@media (max-width: 767px) { .ck-opts { grid-template-columns: 1fr; } }
-.ck-opt { display: flex; gap: .8rem; align-items: flex-start; padding: .85rem .95rem; border: 1.5px solid #dbe3ec; border-radius: .9rem; cursor: pointer; background: #fff; height: 100%; transition: border-color .15s, box-shadow .15s; }
-.ck-opt:hover { border-color: #b9cde3; }
-.btn-check:checked + .ck-opt { border-color: var(--ued-blue); box-shadow: 0 0 0 3px rgba(30,115,190,.14); background: #f6faff; }
-.ck-opt b { display: block; color: #0f2747; font-size: .95rem; }
-.ck-opt span { font-size: .82rem; color: #6b7a8c; display: block; margin-top: .15rem; }
-.ck-opt span b { display: inline; font-size: inherit; }
-.ck-rec { font-style: normal; font-size: .68rem; font-weight: 800; background: #e5f6ea; color: #137a36; padding: .1rem .45rem; border-radius: 1rem; margin-left: .3rem; vertical-align: 2px; letter-spacing: .02em; }
-.ck-art { position: relative; flex-shrink: 0; width: 52px; height: 36px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
-.ck-art.stu { background: #fbf6d6; color: #1f3a8a; border: 1px solid #ece3a8; }
-.ck-art.stu .w { position: absolute; right: 3px; top: 1px; font-size: .7rem; transform: rotate(90deg); color: #1f3a8a; }
-.ck-art.rfid { background: #054fa8; color: #fff; }
-.ck-pick .hint { margin-top: .55rem; }
-
 /* Trang đăng nhập: ảnh cổng ở đầu cột giới thiệu */
 .auth-side.has-photo { padding-top: 0; }
 .auth-photo { display: block; width: calc(100% + 4.4rem); max-width: none; height: 210px; object-fit: cover; margin: 0 -2.2rem; }

@@ -1,12 +1,9 @@
 <%#
   Mẫu thẻ gửi xe vé tháng (style: public/css/pass.css). Tham số trong `pass`:
-  name, mssv, cls, fac, tag (chữ trên nhãn vàng), plate, plateCls, vtype, vdesc, expLabel, exp, expNote, tone (ok|warn|bad), uid, stamp, extra (class thêm), live (true → gắn data-live cho phần xem trước ở trang đăng ký),
-  kind ('student' → vẽ theo mẫu thẻ sinh viên, xem partials/scard.ejs; còn lại là thẻ từ nhà xe)
+  name, mssv, cls, fac, tag (chữ trên nhãn vàng), plate, plateCls, vtype, vdesc, expLabel, exp, expNote, tone (ok|warn|bad), uid, stamp, extra (class thêm), live (true → gắn data-live cho phần xem trước ở trang đăng ký)
 %>
 <% const P = pass; const id = (n) => P.live ? `data-live="${n}"` : ''; %>
-<% if (P.kind === 'student') { %><%- include('scard', { pass: P }) %><% } else { %>
 <div class="pass <%= P.extra || '' %>">
-  <img class="pass-wm" src="<%= logo %>" alt="">
   <div class="pass-in">
     <div class="pass-top">
       <img class="pass-logo" src="<%= logo %>" alt="">
@@ -30,4 +27,3 @@
   </div>
   <% if (P.stamp) { %><div class="pass-stamp"><%= P.stamp %></div><% } %>
 </div>
-<% } %>

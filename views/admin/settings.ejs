@@ -13,22 +13,19 @@
         <div class="set-sec">
           <div class="set-head"><span class="kpi-ic ic-green"><i class="bi bi-cash-coin"></i></span><div><div class="panel-title">Mức phí</div><div class="panel-sub">Áp dụng cho các lần thu tiếp theo, không đổi các khoản đã thu.</div></div></div>
           <div class="row g-3">
-            <div class="col-md-4"><label class="form-label" for="fMon">Phí gửi xe / tháng</label>
-              <div class="input-group"><input type="number" name="monthly_fee" id="fMon" value="<%= settings.monthly_fee %>" class="form-control fee-in" min="1000" step="1000" required><span class="input-group-text">đ</span></div>
+            <div class="col-md-6"><label class="form-label" for="fMon">Phí gửi xe / tháng</label>
+              <div class="input-group"><input type="number" name="monthly_fee" id="fMon" value="<%= settings.monthly_fee %>" class="form-control fee-in" min="1000" step="1000" required><span class="input-group-text">vnđ</span></div>
               <div class="form-text">Thu khi nhận vé và mỗi lần gia hạn.</div></div>
-            <div class="col-md-4"><label class="form-label" for="fDep">Cọc thẻ từ nhà xe</label>
-              <div class="input-group"><input type="number" name="deposit_fee" id="fDep" value="<%= settings.deposit_fee %>" class="form-control fee-in" min="0" step="1000" required><span class="input-group-text">đ</span></div>
-              <div class="form-text">Hoàn lại khi sinh viên trả thẻ.</div></div>
-            <div class="col-md-4"><label class="form-label" for="fStu">Cọc khi dùng thẻ SV</label>
-              <div class="input-group"><input type="number" name="student_deposit_fee" id="fStu" value="<%= settings.student_deposit_fee %>" class="form-control fee-in" min="0" step="1000" required><span class="input-group-text">đ</span></div>
-              <div class="form-text">Để 0 là miễn cọc.</div></div>
+            <div class="col-md-6"><label class="form-label" for="fDep">Cọc làm thẻ từ</label>
+              <div class="input-group"><input type="number" name="deposit_fee" id="fDep" value="<%= settings.deposit_fee %>" class="form-control fee-in" min="0" step="1000" required><span class="input-group-text">vnđ</span></div>
+              <div class="form-text">Thu khi cấp thẻ (và khi làm thẻ mới), không hoàn lại.</div></div>
           </div>
           <div class="fee-matrix mt-3">
-            <div class="fm-row fm-h"><span>Sinh viên đóng</span><span><i class="bi bi-person-vcard"></i> Thẻ sinh viên</span><span><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</span></div>
-            <div class="fm-row"><span>Khi nhận vé (cọc + tháng đầu)</span><b id="fmStu"><%= u.fmtMoney(u.firstFee(settings, 'student').total) %></b><b id="fmRfid"><%= u.fmtMoney(u.firstFee(settings, 'rfid').total) %></b></div>
+            <div class="fm-row fm-h"><span>Sinh viên đóng</span><span><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</span></div>
+            <div class="fm-row"><span>Khi nhận thẻ (cọc làm thẻ + tháng đầu)</span><b id="fmRfid"><%= u.fmtMoney(u.firstFee(settings).total) %></b></div>
             <div class="fm-row"><span>Gia hạn 1 · 3 · 6 tháng</span><b class="fm-renew"><%= [1, 3, 6].map((m) => u.fmtMoney(settings.monthly_fee * m)).join(' · ') %></b></div>
           </div>
-          <div class="form-text mt-2"><i class="bi bi-info-circle"></i> Mức mới áp dụng cho các lần thu sau khi lưu. Khoản đã thu giữ nguyên, hoàn cọc trả đúng số đã thu.</div>
+          <div class="form-text mt-2"><i class="bi bi-info-circle"></i> Mức mới áp dụng cho các lần thu sau khi lưu. Khoản đã thu giữ nguyên.</div>
         </div>
         <div class="set-sec">
           <div class="set-head"><span class="kpi-ic ic-amber"><i class="bi bi-envelope-at"></i></span><div><div class="panel-title">Đăng ký & mã OTP</div><div class="panel-sub">Mã OTP khi đăng ký chỉ gửi về email thuộc tên miền này.</div></div></div>
@@ -99,10 +96,9 @@
   (function () {
     // Xem trước tiền sinh viên đóng theo mức phí đang nhập
     const $ = (id) => document.getElementById(id);
-    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
+    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' vnđ';
     const syncFee = () => {
-      const mon = +$('fMon').value || 0, dep = +$('fDep').value || 0, stu = +$('fStu').value || 0;
-      $('fmStu').textContent = fmt(stu + mon);
+      const mon = +$('fMon').value || 0, dep = +$('fDep').value || 0;
       $('fmRfid').textContent = fmt(dep + mon);
       document.querySelector('.fm-renew').textContent = [1, 3, 6].map((m) => fmt(mon * m)).join(' · ');
     };
@@ -115,7 +111,7 @@
       const b = new Uint8Array(12); crypto.getRandomValues(b); key.value = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); key.type = 'text';
       key.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    const form = dep.form, dirty = document.getElementById('dirty');
+    const form = $('fMon').form, dirty = document.getElementById('dirty');
     form.addEventListener('input', () => { dirty.innerHTML = '<i class="bi bi-dot text-warning"></i> Có thay đổi chưa lưu'; });
   })();
 </script>

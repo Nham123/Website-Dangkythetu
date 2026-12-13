@@ -1,4 +1,5 @@
-// Nghiệp vụ hồ sơ vé tháng: duyệt, cấp thẻ, gia hạn, khoá thẻ, cấp lại, trả thẻ – hoàn cọc
+// Nghiệp vụ hồ sơ vé tháng: duyệt, cấp thẻ, gia hạn, khoá thẻ, cấp lại.
+// Cọc làm thẻ thu một lần khi cấp thẻ và KHÔNG hoàn lại; sinh viên giữ luôn thẻ, không có bước trả thẻ (thẻ đã cấp không dùng lại).
 const { one, all, run, tx, getSettings } = require('../db');
 const { nowStr, todayStr, addMonths, daysLeft, normalizeUid, firstFee } = require('../utils');
 
@@ -44,50 +45,35 @@ function reject(id, staffId, note) {
   run(`UPDATE registrations SET status='rejected', note=?, reviewed_at=?, reviewed_by=? WHERE id=?`, note.trim(), nowStr(), staffId, id);
 }
 
-const CARD_KINDS = { rfid: 'Thẻ từ nhà xe', student: 'Thẻ sinh viên' };
-const cardKind = (k) => (k === 'student' ? 'student' : 'rfid');
-
-// Kiểm tra mã thẻ trước khi gán. Thẻ sinh viên (thẻ ngân hàng liên kết) phải quẹt 2 lần ra cùng một mã:
-// nhiều thẻ thanh toán không chạm phát mã UID ngẫu nhiên mỗi lần chạm (UID 4 byte bắt đầu bằng 08 theo ISO 14443-3),
-// loại đó không dùng làm thẻ xe được. Hệ thống chỉ lưu UID của chip, không đọc và không lưu số thẻ ngân hàng.
-function checkUid(rawUid, kind = 'rfid', rawUid2 = '') {
+// Kiểm tra mã thẻ từ trước khi gán: đủ dài và chưa gán cho hồ sơ khác.
+function checkUid(rawUid) {
   const uid = normalizeUid(rawUid);
   if (uid.length < 4) throw new BizError('Mã thẻ không hợp lệ. Hãy quẹt thẻ lên đầu đọc hoặc nhập mã UID.');
-  if (kind === 'student') {
-    if (uid.length === 8 && uid.startsWith('08')) {
-      throw new BizError(`Mã ${uid} là mã ngẫu nhiên (bắt đầu bằng 08): chip thẻ sinh viên này đổi mã mỗi lần chạm nên không dùng làm thẻ xe được. Hãy cấp thẻ từ riêng.`);
-    }
-    if (normalizeUid(rawUid2) !== uid) {
-      throw new BizError('Hai lần quẹt thẻ sinh viên cho ra 2 mã khác nhau (hoặc chưa quẹt lần 2). Thẻ đổi mã mỗi lần chạm thì không dùng được: hãy cấp thẻ từ riêng.');
-    }
-  }
   const used = cardInUse(uid);
   if (used) throw new BizError(`Thẻ ${uid} đang được gán cho ${used.full_name} (${used.mssv}).`);
   return uid;
 }
 
-// Cấp thẻ lần đầu, kích hoạt vé. Thẻ từ nhà xe: thu cọc + phí tháng đầu. Thẻ sinh viên: chỉ thu phí tháng đầu.
-function issueCard(id, rawUid, staffId, method = 'tien_mat', kind = null, rawUid2 = '') {
+// Cấp thẻ từ lần đầu, kích hoạt vé: thu cọc làm thẻ (không hoàn lại) + phí tháng đầu.
+function issueCard(id, rawUid, staffId, method = 'tien_mat') {
   const r = mustGet(id);
   if (r.status !== 'approved') throw new BizError('Chỉ cấp thẻ cho hồ sơ đã duyệt và chưa nhận thẻ.');
-  kind = cardKind(kind || r.card_kind);
-  const uid = checkUid(rawUid, kind, rawUid2);
+  const uid = checkUid(rawUid);
   const s = getSettings();
   const now = nowStr();
   const expires = addMonths(todayStr(), 1);
-  const { deposit } = firstFee(s, kind);
+  const { deposit, total } = firstFee(s);
   tx(() => {
-    run(`INSERT INTO cards(uid, registration_id, status, issued_at, issued_by, kind) VALUES (?,?, 'active', ?, ?, ?)`, uid, id, now, staffId, kind);
-    run(`UPDATE registrations SET card_kind=? WHERE id=?`, kind, id);
+    run(`INSERT INTO cards(uid, registration_id, status, issued_at, issued_by) VALUES (?,?, 'active', ?, ?)`, uid, id, now, staffId);
     if (deposit) {
       run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'deposit', ?, ?, ?, ?, ?)`,
-        id, deposit, method, kind === 'student' ? 'Cọc khi liên kết thẻ sinh viên' : 'Cọc thẻ từ khi nhận thẻ', staffId, now);
+        id, deposit, method, 'Cọc làm thẻ (không hoàn lại)', staffId, now);
     }
     run(`INSERT INTO payments(registration_id, type, amount, months, unit_price, expires_before, expires_after, method, note, created_by, created_at)
          VALUES (?, 'monthly', ?, 1, ?, NULL, ?, ?, 'Phí tháng đầu tiên', ?, ?)`, id, s.monthly_fee, s.monthly_fee, expires, method, staffId, now);
     run(`UPDATE registrations SET status='active', expires_on=? WHERE id=?`, expires, id);
   });
-  return { uid, kind, expires, total: deposit + s.monthly_fee };
+  return { uid, expires, total };
 }
 
 // Gia hạn N tháng. Còn hạn thì cộng nối tiếp, hết hạn thì tính từ hôm nay.
@@ -123,58 +109,27 @@ function lockCard(id, byRole, byId, reason = 'Báo mất thẻ') {
   return card;
 }
 
-// Cấp thẻ mới thay thẻ đã khoá/hỏng. Thẻ từ bị mất thì thu cọc mới; gán thẻ sinh viên (mới) thì không thu cọc.
-function replaceCard(id, rawUid, staffId, chargeDeposit, method = 'tien_mat', kind = null, rawUid2 = '') {
+// Cấp thẻ từ mới thay thẻ đã khoá (mất) hoặc hỏng, có thể thu cọc làm thẻ mới. Thẻ cũ bị huỷ, không dùng lại.
+function replaceCard(id, rawUid, staffId, chargeFee, method = 'tien_mat') {
   const r = mustGet(id);
   if (r.status !== 'active') throw new BizError('Chỉ cấp lại thẻ cho vé đang sử dụng.');
-  kind = cardKind(kind || r.card_kind);
-  const uid = checkUid(rawUid, kind, rawUid2);
-  const depositAmount = chargeDeposit ? firstFee(getSettings(), kind).deposit : 0;
-  const s = getSettings();
+  const uid = checkUid(rawUid);
+  const fee = chargeFee ? firstFee(getSettings()).deposit : 0;
   const now = nowStr();
   tx(() => {
     const old = activeCard(id);
     if (old) run(`UPDATE cards SET status='returned', closed_at=?, close_reason='Đổi thẻ mới' WHERE id=?`, now, old.id);
-    run(`INSERT INTO cards(uid, registration_id, status, issued_at, issued_by, kind) VALUES (?,?, 'active', ?, ?, ?)`, uid, id, now, staffId, kind);
-    run(`UPDATE registrations SET card_kind=? WHERE id=?`, kind, id);
-    if (depositAmount > 0) {
+    run(`INSERT INTO cards(uid, registration_id, status, issued_at, issued_by) VALUES (?,?, 'active', ?, ?)`, uid, id, now, staffId);
+    if (fee > 0) {
       run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'deposit', ?, ?, ?, ?, ?)`,
-        id, depositAmount, method, kind === 'student' ? 'Cọc khi liên kết thẻ sinh viên mới' : 'Cọc thẻ cấp lại', staffId, now);
+        id, fee, method, 'Cọc làm thẻ mới (không hoàn lại)', staffId, now);
     }
     run(`UPDATE incidents SET status='resolved', resolved_at=?, resolution=? WHERE registration_id=? AND type='lost_card' AND status='open'`,
       now, `Đã cấp thẻ mới ${uid}`, id);
   });
-  return { uid, kind };
+  return { uid, fee };
 }
 
-// Tiền cọc nhà xe đang giữ của hồ sơ (cọc đã thu trừ đã hoàn)
-function depositHeld(id) {
-  return one(`SELECT COALESCE(SUM(amount),0) AS n FROM payments WHERE registration_id=? AND type IN ('deposit','refund')`, id).n;
-}
-
-// Trả thẻ (hoặc huỷ liên kết thẻ sinh viên), hoàn cọc nếu có, kết thúc vé tháng
-function returnCard(id, staffId, refund, method = 'tien_mat') {
-  const r = mustGet(id);
-  if (!['active'].includes(r.status)) throw new BizError('Hồ sơ không ở trạng thái đang sử dụng.');
-  const s = getSettings();
-  const now = nowStr();
-  const card = activeCard(id);
-  const held = depositHeld(id);
-  const refundAmount = refund && held > 0 ? held : 0; // hoàn đúng số cọc đã thu, kể cả khi mức cọc đã đổi
-  tx(() => {
-    if (card) {
-      run(`UPDATE cards SET status='returned', closed_at=?, close_reason=? WHERE id=?`, now,
-        card.kind === 'student' ? 'Huỷ liên kết thẻ sinh viên' : 'Sinh viên trả thẻ', card.id);
-    }
-    if (refundAmount) {
-      run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'refund', ?, ?, 'Hoàn cọc khi trả thẻ', ?, ?)`,
-        id, -refundAmount, method, staffId, now);
-    }
-    run(`UPDATE registrations SET status='cancelled', note='Đã trả thẻ' WHERE id=?`, id);
-    run(`UPDATE parking_sessions SET time_out=?, out_manual=1, note='Đóng lượt khi trả thẻ' WHERE registration_id=? AND time_out IS NULL`, now, id);
-  });
-  return { refundAmount, kind: card ? card.kind : r.card_kind };
-}
 
 function updateVehicle(id, plate, plateKeyVal, type, desc) {
   mustGet(id);
@@ -191,6 +146,6 @@ function paymentsFor(regIds) {
 }
 
 module.exports = {
-  BizError, CARD_KINDS, getRegistration, activeCard, cardInUse, approve, reject, issueCard, renew,
-  lockCard, replaceCard, returnCard, depositHeld, updateVehicle, latestForStudent, paymentsFor,
+  BizError, getRegistration, activeCard, cardInUse, approve, reject, issueCard, renew,
+  lockCard, replaceCard, updateVehicle, latestForStudent, paymentsFor,
 };

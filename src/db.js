@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS students (
 
 -- Hồ sơ đăng ký vé tháng (mỗi hồ sơ gắn với một phương tiện)
 -- status: pending (chờ duyệt) | approved (đã duyệt, chờ nhận thẻ) | active (đang sử dụng)
---         | rejected (từ chối) | cancelled (đã trả thẻ / huỷ)
+--         | rejected (từ chối) | cancelled (đã kết thúc, chỉ có ở dữ liệu cũ)
 CREATE TABLE IF NOT EXISTS registrations (
   id INTEGER PRIMARY KEY,
   student_id INTEGER NOT NULL REFERENCES students(id),
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   reviewed_by INTEGER
 );
 
--- Thẻ từ RFID. status: active | locked (khoá do mất) | returned (đã thu hồi, có thể cấp lại cho người khác)
+-- Thẻ từ RFID. status: active | locked (khoá do mất) | returned (đã huỷ khi đổi thẻ mới; không dùng lại)
 CREATE TABLE IF NOT EXISTS cards (
   id INTEGER PRIMARY KEY,
   uid TEXT NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS cards (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_cards_uid_inuse ON cards(uid) WHERE status IN ('active','locked');
 
--- Các khoản thu/chi. type: deposit (cọc thẻ) | monthly (phí tháng) | refund (hoàn cọc, số âm)
+-- Các khoản thu. type: deposit (cọc làm thẻ, không hoàn lại) | monthly (phí tháng) | refund (hoàn cọc, số âm – chỉ còn trong dữ liệu cũ)
 CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY,
   registration_id INTEGER NOT NULL REFERENCES registrations(id),
@@ -160,20 +160,27 @@ function addColumn(table, col, def) {
 }
 addColumn('students', 'locked', 'INTEGER NOT NULL DEFAULT 0');      // 1 = bị khoá, không đăng nhập được
 addColumn('students', 'last_login_at', 'TEXT');
-addColumn('students', 'verified_via', 'TEXT');                      // sms | email: kênh nhận OTP khi đăng ký
+addColumn('students', 'verified_via', 'TEXT');                      // kênh nhận OTP khi đăng ký: luôn là email nhà trường
 addColumn('students', 'verified_at', 'TEXT');
 addColumn('staff', 'locked', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('staff', 'last_login_at', 'TEXT');
-// Loại thẻ dùng để quẹt: rfid = thẻ từ nhà xe cấp (có cọc) | student = thẻ sinh viên có chip không chạm (không cọc)
-addColumn('registrations', 'card_kind', "TEXT NOT NULL DEFAULT 'rfid'");
-addColumn('cards', 'kind', "TEXT NOT NULL DEFAULT 'rfid'");
+// Bản trước cho chọn dùng thẻ sinh viên làm thẻ xe; nay chỉ cấp thẻ từ của nhà xe nên bỏ cột loại thẻ (chạy nhiều lần không sao)
+function dropColumn(table, col) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) return false;
+  db.exec(`ALTER TABLE ${table} DROP COLUMN ${col}`);
+  return true;
+}
+dropColumn('registrations', 'card_kind');
+if (dropColumn('cards', 'kind')) {
+  db.prepare(`UPDATE cards SET close_reason='Sinh viên trả thẻ' WHERE close_reason='Huỷ liên kết thẻ sinh viên'`).run();
+}
+db.prepare(`DELETE FROM settings WHERE key='student_deposit_fee'`).run();
 // Đơn giá 1 tháng tại thời điểm thu, để đổi mức phí trong Cài đặt không làm sai đối soát các khoản đã thu
 addColumn('payments', 'unit_price', 'INTEGER');
 
 const DEFAULT_SETTINGS = {
-  deposit_fee: '50000',
+  deposit_fee: '50000',   // cọc làm thẻ, thu một lần khi cấp thẻ, không hoàn lại
   monthly_fee: '40000',
-  student_deposit_fee: '0',           // cọc khi dùng thẻ sinh viên làm thẻ xe (mặc định miễn cọc)
   double_scan_seconds: '15',
   expiring_days: '3',
   school_email_domain: 'ued.udn.vn',  // email nhà trường dùng để nhận OTP khi đăng ký
@@ -206,9 +213,9 @@ function getSettings() {
   const rows = db.prepare('SELECT key, value FROM settings').all();
   const s = {};
   for (const r of rows) s[r.key] = r.value;
+
   s.deposit_fee = Number(s.deposit_fee);
   s.monthly_fee = Number(s.monthly_fee);
-  s.student_deposit_fee = Number(s.student_deposit_fee) || 0;
   s.double_scan_seconds = Number(s.double_scan_seconds);
   s.expiring_days = Number(s.expiring_days);
   return s;

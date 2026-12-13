@@ -27,7 +27,7 @@ router.post('/bao-mat-the', (req, res) => {
   const reg = R.latestForStudent(req.session.user.id);
   try {
     R.lockCard(reg && reg.id, 'student', req.session.user.id, 'Sinh viên báo mất thẻ qua website');
-    req.flash('success', 'Đã khoá thẻ. Vui lòng mang thẻ sinh viên đến Bộ phận quản lý nhà xe để được cấp thẻ mới.');
+    req.flash('success', 'Đã khoá thẻ. Vui lòng đến Bộ phận quản lý nhà xe để được cấp thẻ từ mới.');
   } catch (e) {
     req.flash('danger', e.message);
   }
@@ -51,9 +51,8 @@ router.post('/dang-ky-lai', (req, res) => {
     req.flash('danger', 'Biển số này đang được đăng ký bởi sinh viên khác.');
     return res.redirect('/sinh-vien');
   }
-  run(`INSERT INTO registrations(student_id, plate, plate_key, vehicle_type, vehicle_desc, card_kind, status, created_at) VALUES (?,?,?,?,?,?, 'pending', ?)`,
-    req.session.user.id, key === 'XEDAP' ? 'Không biển số' : formatPlate(f.plate), key, type, (f.vehicle_desc || '').trim() || null,
-    f.card_kind === 'rfid' ? 'rfid' : 'student', nowStr());
+  run(`INSERT INTO registrations(student_id, plate, plate_key, vehicle_type, vehicle_desc, status, created_at) VALUES (?,?,?,?,?, 'pending', ?)`,
+    req.session.user.id, key === 'XEDAP' ? 'Không biển số' : formatPlate(f.plate), key, type, (f.vehicle_desc || '').trim() || null, nowStr());
   req.flash('success', 'Đã gửi hồ sơ đăng ký mới, vui lòng chờ duyệt.');
   res.redirect('/sinh-vien');
 });

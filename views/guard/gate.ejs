@@ -62,18 +62,49 @@
           <i class="bi bi-chevron-down float-end text-secondary"></i>
         </div>
         <div class="collapse show" id="demoBox">
-          <div class="card-body d-flex gap-2">
-            <select id="demoCard" class="form-select">
-              <option value="">Chọn thẻ để quẹt…</option>
-              <% demoCards.forEach(c => { %><option value="<%= c.uid %>"><%= c.full_name %> · <%= c.plate %></option><% }) %>
-              <option value="DEADBEEF">Thẻ lạ chưa đăng ký</option>
-            </select>
-            <button id="btnDemo" class="btn btn-outline-primary text-nowrap"><i class="bi bi-credit-card-2-front"></i> Quẹt</button>
+          <div class="card-body">
+            <div class="d-flex gap-2">
+              <select id="demoCard" class="form-select">
+                <option value="">Chọn thẻ để quẹt…</option>
+                <% demoGroups.forEach(g => { %>
+                <optgroup label="<%= g.label %> (<%= g.cards.length %>)">
+                  <% g.cards.forEach(c => { %><option value="<%= c.uid %>" data-group="<%= g.key %>" data-status="<%= c.status %>" data-lot="<%= c.in_lot ? 1 : 0 %>">[<%= c.status %>] <%= c.full_name %> · <%= c.plate %><%= c.in_lot ? ' · đang trong bãi' : '' %></option><% }) %>
+                </optgroup>
+                <% }) %>
+                <optgroup label="Thẻ chưa đăng ký">
+                  <option value="DEADBEEF" data-group="unknown" data-status="CHƯA ĐĂNG KÝ" data-lot="0">[CHƯA ĐĂNG KÝ] Thẻ lạ DEADBEEF</option>
+                </optgroup>
+              </select>
+              <button id="btnDemo" class="btn btn-outline-primary text-nowrap"><i class="bi bi-credit-card-2-front"></i> Quẹt</button>
+            </div>
+            <div id="demoHint" class="small mt-2 d-none"></div>
           </div>
         </div>
       </div>
     </div>
   </div>
 </div>
-<script src="/js/gate.js"></script>
+<script src="<%= asset('/js/gate.js') %>"></script>
+<script>
+  // Mô phỏng: cho biết trước thẻ đang chọn ở trạng thái nào và cổng sẽ phản hồi ra sao
+  (function () {
+    const sel = document.getElementById('demoCard');
+    const hint = document.getElementById('demoHint');
+    const EXPECT = {
+      open: ['success', 'Thẻ mở, vé còn hạn → cổng vào: XANH "MỜI VÀO".'],
+      expiring: ['warning', 'Thẻ mở, vé sắp hết hạn → vẫn cho vào, kèm nhắc gia hạn.'],
+      expired: ['danger', 'Vé đã hết hạn → cổng vào: ĐỎ, từ chối. Cổng ra: vẫn cho lấy xe.'],
+      locked: ['danger', 'Thẻ đã khoá → ĐỎ "Thẻ đã bị khoá", ghi sự cố.'],
+      returned: ['secondary', 'Thẻ đã huỷ khi đổi thẻ mới → hệ thống coi như thẻ chưa đăng ký.'],
+      unknown: ['secondary', 'Thẻ lạ → ĐỎ "Thẻ chưa đăng ký".'],
+    };
+    sel.addEventListener('change', () => {
+      const o = sel.selectedOptions[0];
+      const e = o && EXPECT[o.dataset.group];
+      if (!e) { hint.className = 'small mt-2 d-none'; return; }
+      hint.className = `small mt-2 alert alert-${e[0]} py-1 px-2 mb-0`;
+      hint.textContent = `${o.dataset.status}: ${e[1]}${o.dataset.lot === '1' ? ' Xe đang trong bãi (chế độ Tự động sẽ tính là lượt RA).' : ''}`;
+    });
+  })();
+</script>
 <%- include('../partials/bottom') %>

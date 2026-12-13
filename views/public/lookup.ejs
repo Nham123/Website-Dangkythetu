@@ -10,7 +10,7 @@
       pending: 'Hồ sơ đang chờ bộ phận quản lý duyệt.',
       approved: 'Đã duyệt. Mang thẻ sinh viên đến nhà xe để nhận thẻ từ và đóng phí.',
       rejected: 'Hồ sơ không được duyệt. Đăng nhập để xem lý do và đăng ký lại.',
-      cancelled: 'Vé tháng đã kết thúc, thẻ đã được thu hồi.',
+      cancelled: 'Vé tháng đã kết thúc.',
     }[reg.status] || (left !== null && left < 0 ? 'Vé đã hết hạn. Gia hạn tại nhà xe để tiếp tục quẹt thẻ ở Luồng 1.'
       : left !== null && left <= settings.expiring_days ? 'Vé sắp hết hạn. Nên gia hạn sớm để không bị chặn ở cổng.' : 'Vé đang có hiệu lực, quẹt thẻ ở Luồng 1.');
     const pct = left === null ? 0 : Math.max(0, Math.min(100, (left / 30) * 100));

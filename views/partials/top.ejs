@@ -5,24 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> | Nhà xe thẻ từ – ĐHSP Đà Nẵng</title>
   <link rel="icon" href="<%= logo %>">
-  <meta name="description" content="Đăng ký gửi xe vé tháng bằng thẻ từ RFID hoặc thẻ sinh viên tại Trường Đại học Sư phạm – ĐH Đà Nẵng.">
+  <meta name="description" content="Đăng ký gửi xe vé tháng bằng thẻ từ RFID tại Trường Đại học Sư phạm – ĐH Đà Nẵng.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="<%= title %> | Nhà xe thẻ từ – ĐHSP Đà Nẵng">
-  <meta property="og:description" content="Quẹt thẻ là qua. Đăng ký vé tháng online, dùng luôn thẻ sinh viên làm thẻ gửi xe.">
+  <meta property="og:description" content="Quẹt thẻ là qua. Đăng ký vé tháng online, nhận thẻ từ RFID tại nhà xe.">
   <meta property="og:image" content="<%= typeof baseUrl !== 'undefined' ? baseUrl : '' %>/img/anh/og-share.jpg">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Condensed:wght@700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/css/ued.css">
+  <link rel="stylesheet" href="<%= asset('/css/ued.css') %>">
   <script>
     // Bật hiệu ứng hiện dần khi cuộn trước khi trang vẽ ra (tránh nháy); tắt nếu người dùng chọn giảm chuyển động
     if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('rv-on');
   </script>
-  <% if (area !== 'public') { %><link rel="stylesheet" href="/css/admin.css"><% } %>
-  <% if (typeof extraCss !== 'undefined') { [].concat(extraCss).forEach((h) => { %><link rel="stylesheet" href="<%= h %>"><% }) } %>
-  <link rel="stylesheet" href="/css/mobile.css"><%# Giao diện điện thoại: nạp sau cùng để ghi đè %>
+  <% if (area !== 'public') { %><link rel="stylesheet" href="<%= asset('/css/admin.css') %>"><% } %>
+  <% if (typeof extraCss !== 'undefined') { [].concat(extraCss).forEach((h) => { %><link rel="stylesheet" href="<%= asset(h) %>"><% }) } %>
+  <link rel="stylesheet" href="<%= asset('/css/mobile.css') %>"><%# Giao diện điện thoại: nạp sau cùng để ghi đè %>
 </head>
 <body class="<%= area !== 'public' ? 'staff' : '' %> <%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
 <% const isActive = (p, exact) => (exact ? path === p : path.startsWith(p)) ? 'active' : ''; %>

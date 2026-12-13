@@ -8,19 +8,19 @@ Nguyên mẫu (prototype) cho dự án **"Ứng dụng thẻ từ RFID trong ki�
 
 | Khu vực | Địa chỉ | Dành cho | Chức năng |
 |---|---|---|---|
-| Sinh viên | `/` | Sinh viên | Trang chủ, **đăng ký vé tháng** (họ tên, lớp, MSSV, khoa, SĐT, biển số), chọn **dùng thẻ sinh viên** hoặc thẻ từ nhà xe, có **xác nhận mã OTP** qua SMS hoặc email nhà trường (mô phỏng), đăng nhập xem hạn vé, lịch sử gửi xe, thanh toán, **báo mất thẻ**, tra cứu nhanh |
+| Sinh viên | `/` | Sinh viên | Trang chủ, **đăng ký vé tháng** (họ tên, lớp, MSSV, khoa, SĐT, biển số), nhận **thẻ từ của nhà xe**, có **xác nhận mã OTP** gửi về email nhà trường (mô phỏng), đăng nhập xem hạn vé, lịch sử gửi xe, thanh toán, **báo mất thẻ**, tra cứu nhanh |
 | Bảo vệ | `/bao-ve` | Nhân viên nhà xe | **Màn hình cổng** (quẹt thẻ → XANH/ĐỎ, hiện biển số để đối chiếu), xử lý thủ công (quên/mất thẻ, đầu đọc lỗi, mất điện), xe trong bãi, sự cố |
-| Quản lý | `/quan-tri` | Bộ phận quản lý | Tổng quan, duyệt hồ sơ, **cấp thẻ & thu phí**, gia hạn, khoá thẻ, cấp lại, trả thẻ – hoàn cọc, lượt ra vào, thu phí & đối soát, báo cáo biểu đồ, **thử nghiệm bấm giờ**, xuất Excel, **quản trị tài khoản** sinh viên và nhân viên (sửa, đặt lại mật khẩu, khoá/mở khoá), cài đặt |
+| Quản lý | `/quan-tri` | Bộ phận quản lý | Tổng quan, duyệt hồ sơ, **cấp thẻ & thu phí**, gia hạn, khoá thẻ, cấp lại, lượt ra vào, thu phí & đối soát, báo cáo biểu đồ, **thử nghiệm bấm giờ**, xuất Excel, **quản trị tài khoản** sinh viên và nhân viên (sửa, đặt lại mật khẩu, khoá/mở khoá), cài đặt |
 
 Tám nhóm chức năng theo báo cáo:
 
-1. **Đăng ký và cấp thẻ**: sinh viên đăng ký online, quản lý duyệt, sinh viên mang thẻ SV đến nhận thẻ từ, quản lý quẹt thẻ để gắn mã UID và thu 90.000đ.
-2. **Vé tháng và thanh toán**: cọc 50.000đ (miễn khi dùng thẻ sinh viên) + 40.000đ/tháng; trạng thái *còn hạn / sắp hết hạn / hết hạn / chưa thanh toán*.
+1. **Đăng ký và cấp thẻ**: sinh viên đăng ký online, quản lý duyệt, sinh viên mang thẻ SV đến nhận thẻ từ, quản lý quẹt thẻ để gắn mã UID và thu 90.000đ (cọc làm thẻ + tháng đầu).
+2. **Vé tháng và thanh toán**: cọc làm thẻ 50.000đ (không hoàn lại) + 40.000đ/tháng; trạng thái *còn hạn / sắp hết hạn / hết hạn / chưa thanh toán*.
 3. **Kiểm soát ra vào**: quẹt thẻ, hệ thống kiểm tra hạn vé, ghi giờ vào/ra.
 4. **Lịch sử**: lượt ra vào và các khoản thu; lọc theo ngày; xuất Excel.
 5. **Xử lý sự cố** (mục 4.7 báo cáo): mất/quên thẻ, thẻ hỏng, đầu đọc lỗi, mất điện/mạng, thẻ hết hạn, biển số không khớp; chống quẹt lặp (trừ trùng).
 6. **Khoá và cấp lại thẻ**: sinh viên tự khoá khi mất; quản lý cấp thẻ mới.
-7. **Hoàn cọc**: trả thẻ thì hoàn 50.000đ; thẻ được tái sử dụng.
+7. **Cọc làm thẻ không hoàn lại, không trả thẻ**: sinh viên giữ luôn thẻ (thẻ đã cấp không tái sử dụng). Không gửi nữa thì không gia hạn, vé tự hết hạn.
 8. **Báo cáo và đối soát**: lượt xe theo khung giờ (so với giờ cao điểm 7h, 12h30, 13h, 17h), doanh thu theo tháng, tình huống phát sinh, so sánh thời gian Luồng 1 với Luồng 2.
 
 ## 2. Công nghệ
@@ -57,6 +57,8 @@ Mở trình duyệt:
 
 Lệnh `npm run seed:demo` (không bắt buộc) tạo 30 sinh viên **giả**, có thẻ, thanh toán và lượt ra vào 14 ngày gần nhất, để biểu đồ có dữ liệu. Xoá toàn bộ dữ liệu: tắt máy chủ rồi chạy `npm run reset`.
 
+Cần **nhiều dữ liệu** hơn (báo cáo nhiều tháng, phân trang, đủ loại sự cố): tắt máy chủ, chạy `npm run reset` rồi `npm run seed:large`. Mặc định tạo 400 sinh viên giả và 90 ngày lịch sử ra vào; đổi bằng `npm run seed:large -- --students=800 --days=120`. Lệnh này thêm 2 tài khoản bảo vệ `baove2`, `baove3` (mật khẩu `baove123`).
+
 ### Tài khoản mặc định (đổi trong trang Tài khoản trước khi demo cho người khác dùng)
 
 | Vai trò | Tên đăng nhập | Mật khẩu |
@@ -68,6 +70,19 @@ Lệnh `npm run seed:demo` (không bắt buộc) tạo 30 sinh viên **giả**, 
 ### Cho điện thoại truy cập (sinh viên đăng ký bằng điện thoại khi demo)
 
 Laptop và điện thoại dùng chung một Wi-Fi (hoặc phát Wi-Fi từ điện thoại). Khi chạy `npm start`, màn hình in ra dòng `Trong mạng Wi-Fi: http://192.168.x.x:3000`. Mở địa chỉ đó trên điện thoại. Nếu không vào được, cho phép Node.js qua tường lửa (macOS: System Settings → Network → Firewall).
+
+### Chạy 24/24 trên Internet (https://rfid.vndigital.top)
+
+Website chạy trên máy này, Cloudflare Tunnel `nhaxe-rfid` đưa ra Internet (cấu hình: `%USERPROFILE%\.cloudflared\nhaxe-rfid.yml`). Tác vụ Windows **"Nha xe RFID - tu bat lai"** chạy `watchdog.vbs` mỗi 1 phút: website hoặc tunnel bị tắt, hay website treo không trả lời, thì tự bật lại. Lịch sử bật lại ghi ở `logs\restarts.log`.
+
+| Việc | Lệnh (PowerShell, trong thư mục dự án) |
+|---|---|
+| Bật (và bật lại tự chạy) | `.\start-public.ps1` |
+| Tắt hẳn (tạm dừng tự chạy) | `.\start-public.ps1 -Stop` |
+| Sau khi sửa code | `.\start-public.ps1 -Stop` rồi `.\start-public.ps1` |
+| Đăng ký / gỡ tác vụ tự chạy | `.\start-public.ps1 -Install` / `.\start-public.ps1 -Uninstall` |
+
+Tác vụ chỉ chạy khi đã đăng nhập Windows. Máy khởi động lại thì sau khi đăng nhập khoảng 1 phút website tự lên.
 
 ## 4. Kịch bản demo khi thuyết trình (khoảng 5 phút)
 
@@ -89,21 +104,9 @@ Chưa có đầu đọc? Màn hình cổng có ô **Mô phỏng quẹt thẻ** (
 - Cắm vào laptop, không cần cài driver. Quẹt thẻ thì đầu đọc **gõ mã thẻ + Enter** vào ô đang chọn.
 - Dùng **cùng một loại đầu đọc** cho cả lúc cấp thẻ và lúc quẹt ở cổng, để mã thẻ cùng định dạng.
 
-### Dùng thẻ sinh viên làm thẻ xe
+### Chỉ dùng thẻ từ của nhà xe
 
-Thẻ sinh viên ĐHSP là thẻ liên kết BIDV, có **chip tiếp xúc** (thẻ ATM) và **ăng-ten không chạm** (biểu tượng sóng). Phần không chạm là chuẩn ISO 14443-A, 13,56 MHz, cùng chuẩn với thẻ Mifare, nên đầu đọc USB và module RC522 trên ESP32 đều đọc được **mã UID của chip**. Hệ thống gửi xe chỉ cần mã này.
-
-| Câu hỏi | Trả lời |
-|---|---|
-| Đọc gì từ thẻ? | Chỉ mã UID của chip (4 hoặc 7 byte). **Không** đọc số thẻ ngân hàng trên chip (phải gửi lệnh EMV, thuộc dữ liệu thanh toán) và **không** nhập số in trên mặt thẻ. |
-| Rủi ro lớn nhất | Nhiều thẻ thanh toán phát **UID ngẫu nhiên mỗi lần chạm** (UID 4 byte bắt đầu bằng `08` theo ISO 14443-3) để chống theo dõi. Loại này không dùng làm thẻ xe được. |
-| Cách kiểm | Khi cấp vé, nhân viên **quẹt thẻ 2 lần** (nhấc ra, đặt lại). Hai mã giống nhau và không bắt đầu bằng `08` thì mới liên kết; khác thì chuyển sang thẻ từ nhà xe. Có thể thử trước bằng app *NFC Tools* trên Android: chạm vài lần, xem *Serial number* có đổi không. |
-| Lợi ích | Sinh viên **không phải cọc 50.000đ**, không giữ thêm thẻ; nhà xe không phải mua và quản lý kho thẻ. |
-| Mã vạch trên thẻ | Không dùng: dễ bị chụp ảnh sao chép, cần thêm máy quét mã vạch. MSSV in trên thẻ vẫn dùng để nhân viên đối chiếu bằng mắt. |
-| Mất thẻ sinh viên | Sinh viên bấm **Báo mất thẻ** trên web để khoá ở nhà xe (khoá thẻ ngân hàng thì báo BIDV). Làm lại thẻ SV có chip mới → nhân viên **liên kết lại**, không thu cọc. |
-| Kết thúc vé | "Huỷ liên kết": gỡ mã chip khỏi hệ thống, không thu hồi thẻ, không có cọc để hoàn. |
-
-Trên website: phiếu đăng ký có mục **Thẻ dùng để quẹt khi gửi xe** (mặc định *Dùng thẻ sinh viên*, hoặc *Nhận thẻ từ của nhà xe*). Phí và tổng tiền tự đổi theo lựa chọn. Ở trang hồ sơ, nhân viên vẫn đổi được loại thẻ nếu chip thẻ SV không đọc ổn định. Ở cổng, nhãn trên thẻ hiện **THẺ SV** hoặc **RFID**.
+Mỗi vé tháng gắn với một **thẻ từ RFID do nhà xe cấp**: thu **cọc làm thẻ** một lần, **không hoàn lại**; sinh viên giữ luôn thẻ, không có bước trả thẻ. Mất hoặc hỏng thẻ thì cấp thẻ mới (thu cọc làm thẻ mới, quản lý có thể bỏ qua), thẻ cũ bị huỷ. Hệ thống không còn lựa chọn dùng thẻ sinh viên làm thẻ xe: thẻ sinh viên chỉ để nhân viên đối chiếu MSSV khi giao thẻ. Chạy bản này trên CSDL cũ sẽ tự gỡ cột loại thẻ (`registrations.card_kind`, `cards.kind`) và mức `student_deposit_fee`. Các khoản hoàn cọc theo quy định cũ vẫn giữ trong lịch sử thanh toán, ghi là "Hoàn cọc (cũ)".
 
 ## 6. Barie tự động trên sa bàn (ESP32) – tuỳ chọn
 
@@ -147,7 +150,7 @@ Quản lý xem và xử lý ở **Quản trị → Tin liên hệ** (số tin m�
 server.js                 Khởi động máy chủ
 src/db.js                 Tạo bảng CSDL, cài đặt mặc định, tài khoản mặc định
 src/utils.js              Định dạng ngày/tiền, nhãn tiếng Việt, danh sách khoa
-src/services/registrations.js  Nghiệp vụ: duyệt, cấp thẻ, gia hạn, khoá, cấp lại, trả thẻ
+src/services/registrations.js  Nghiệp vụ: duyệt, cấp thẻ, gia hạn, khoá, cấp lại
 src/services/gate.js      Nghiệp vụ cổng: quẹt thẻ, chống quẹt lặp, thủ công, sự cố
 src/routes/               Các trang: public (sinh viên), student, gate (bảo vệ + API), admin
 views/                    Giao diện (EJS)
@@ -158,13 +161,14 @@ data/nhaxe.db             File CSDL (tự tạo khi chạy)
 
 ## 9. Quy tắc nghiệp vụ
 
-- **Cấp thẻ lần đầu**: thẻ từ nhà xe thu cọc + phí tháng đầu, thẻ sinh viên chỉ thu phí tháng đầu (quẹt 2 lần phải cùng mã); vé có hạn đến cùng ngày tháng sau (VD nhận thẻ 13/12 thì hạn đến 13/01).
+- **Cấp thẻ lần đầu**: thu cọc làm thẻ (không hoàn lại) + phí tháng đầu; vé có hạn đến cùng ngày tháng sau (VD nhận thẻ 13/12 thì hạn đến 13/01).
 - **Gia hạn**: vé còn hạn thì cộng nối tiếp; vé đã hết hạn thì tính từ hôm nay.
 - **Cổng vào**: thẻ chưa đăng ký, thẻ đã khoá hoặc vé hết hạn đều bị từ chối. Vé sắp hết hạn vẫn cho vào và nhắc gia hạn.
 - **Cổng ra**: vé hết hạn **vẫn cho lấy xe** (kèm nhắc nhở), vì xe đã gửi từ trước.
 - **Quẹt lặp**: cùng thẻ quẹt lại trong 15 giây bị bỏ qua (chỉnh được trong Cài đặt).
 - **Vào lại khi chưa quẹt ra**: tự đóng lượt cũ và ghi sự cố "Không quẹt thẻ khi ra".
 - **Xử lý thủ công**: mọi lượt cho qua thủ công đều ghi vào danh sách sự cố để đối soát.
+- **Mất / hỏng thẻ**: khoá thẻ cũ, cấp thẻ mới và thu cọc làm thẻ mới, hạn vé giữ nguyên. Thẻ cũ bị huỷ, không dùng lại.
 - **Mức phí** 50.000đ / 40.000đ là đề xuất của nhóm, đổi được trong Cài đặt.
 
 ## 10. Giới hạn của nguyên mẫu

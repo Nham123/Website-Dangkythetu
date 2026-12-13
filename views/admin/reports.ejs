@@ -40,7 +40,7 @@
     ].forEach(k => { %>
       <div class="col-6 col-xl-3"><div class="card kpi-card">
         <div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
-        <div class="min-w-0"><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div>
+        <div class="min-w-0"><div class="kpi-v<%= /vnđ/.test(k[2]) ? ' money' : '' %>"><%= String(k[2]).replace(/ vnđ$/, '') %><% if (/ vnđ$/.test(k[2])) { %><wbr><small class="kpi-unit">vnđ</small><% } %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div>
       </div></div>
     <% }) %>
   </div>
@@ -162,9 +162,10 @@
   new Chart(cRev, { type: 'bar',
     data: { labels: rev.map((r) => 'T' + Number(r.m.slice(5)) + '/' + r.m.slice(2, 4)), datasets: [
       { label: 'Phí tháng', data: rev.map((r) => r.monthly), backgroundColor: '#1e73be', stack: 's', borderRadius: 4, maxBarThickness: 40 },
-      { label: 'Cọc thẻ', data: rev.map((r) => r.deposit), backgroundColor: '#8bb8e2', stack: 's', borderRadius: 4, maxBarThickness: 40 },
-      { label: 'Hoàn cọc', data: rev.map((r) => r.refund), backgroundColor: '#f0a20e', stack: 's', borderRadius: 4, maxBarThickness: 40 }] },
-    options: { plugins: { legend, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + money(c.raw) + ' đ' } } },
+      { label: 'Cọc làm thẻ', data: rev.map((r) => r.deposit), backgroundColor: '#8bb8e2', stack: 's', borderRadius: 4, maxBarThickness: 40 },
+      // Hoàn cọc chỉ còn trong dữ liệu cũ (nay cọc không hoàn lại): chỉ vẽ khi có
+      ...(rev.some((r) => r.refund) ? [{ label: 'Hoàn cọc (cũ)', data: rev.map((r) => r.refund), backgroundColor: '#f0a20e', stack: 's', borderRadius: 4, maxBarThickness: 40 }] : [])] },
+    options: { plugins: { legend, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + money(c.raw) + ' vnđ' } } },
       scales: { x: { grid: { display: false } }, y: { grid, ticks: { callback: (v) => (v / 1000).toLocaleString('vi-VN') + 'k' } } } } });
 </script>
 <%- include('../partials/bottom') %>

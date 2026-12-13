@@ -15,8 +15,7 @@
       <div class="col-md-4">
         <h6>Phí gửi xe vé tháng</h6>
         <div>Phí gửi xe: <strong><%= u.fmtMoney(settings.monthly_fee) %>/tháng</strong></div>
-        <div>Dùng thẻ sinh viên: cọc <strong><%= settings.student_deposit_fee ? u.fmtMoney(settings.student_deposit_fee) : 'miễn' %></strong></div>
-        <div>Nhận thẻ từ nhà xe: cọc <strong><%= u.fmtMoney(settings.deposit_fee) %></strong> (hoàn lại khi trả thẻ)</div>
+        <div>Cọc làm thẻ từ: <strong><%= u.fmtMoney(settings.deposit_fee) %></strong> (không hoàn lại, giữ luôn thẻ)</div>
       </div>
       <div class="col-md-3">
         <h6>Liên kết</h6>

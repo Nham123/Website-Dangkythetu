@@ -11,7 +11,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed:demo": "node src/seed-demo.js",
-    "reset": "node src/reset.js"
+    "reset": "node src/reset.js",
+    "seed:large": "node src/seed-large.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -25,8 +25,9 @@
   <div class="row g-3 mb-3">
     <div class="col-xl-4">
       <div class="card net-card h-100">
-        <div class="small opacity-75">Thực thu trong tháng (gồm cọc)</div>
+        <div class="small opacity-75">Thực thu trong tháng</div>
         <div class="net-v"><%= u.fmtMoney(totals.net) %></div>
+        <% if (totals.refund) { %><div class="small opacity-75 mb-1">Đã trừ <%= u.fmtMoney(-totals.refund) %> hoàn cọc theo quy định cũ</div><% } %>
         <div class="net-split">
           <div><i class="bi bi-cash"></i> Tiền mặt<b><%= u.fmtMoney(cash) %></b></div>
           <div><i class="bi bi-bank"></i> Chuyển khoản<b><%= u.fmtMoney(bank) %></b></div>
@@ -37,11 +38,11 @@
       <div class="row g-3 h-100">
         <% [
           ['calendar-month', 'ic-green', u.fmtMoney(totals.monthly), `Phí gửi xe tháng · ${monthsSold} tháng-vé`],
-          ['safe', 'ic-blue', u.fmtMoney(totals.deposit), 'Tiền cọc thẻ thu vào'],
-          ['arrow-counterclockwise', 'ic-amber', u.fmtMoney(totals.refund), 'Hoàn cọc khi trả thẻ'],
+          ['credit-card-2-front', 'ic-blue', u.fmtMoney(totals.deposit), 'Cọc làm thẻ (không hoàn lại)'],
+          ['receipt', 'ic-amber', rows.length, 'Số lần thu'],
         ].forEach(k => { %>
           <div class="col-md-4"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
-            <div class="min-w-0"><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div></div>
+            <div class="min-w-0"><div class="kpi-v<%= /vnđ/.test(k[2]) ? ' money' : '' %>"><%= String(k[2]).replace(/ vnđ$/, '') %><% if (/ vnđ$/.test(k[2])) { %><wbr><small class="kpi-unit">vnđ</small><% } %></div><div class="kpi-l"><%= k[3] %></div></div></div></div>
         <% }) %>
       </div>
     </div>

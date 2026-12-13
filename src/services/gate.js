@@ -34,7 +34,6 @@ function personOf(row) {
     plate: row.plate,
     vehicle_type: row.vehicle_type,
     vehicle_desc: row.vehicle_desc,
-    card_kind: row.card_kind_used || row.card_kind || 'rfid',
     expires_on: row.expires_on,
     expires_text: fmtDate(row.expires_on),
     days_left: daysLeft(row.expires_on),
@@ -71,7 +70,7 @@ function scan({ uid: rawUid, gate = 'auto', source = 'web' }) {
   }
 
   const row = one(
-    `SELECT c.id AS card_id, c.status AS card_status, c.kind AS card_kind_used, r.id AS registration_id, r.*, s.mssv, s.full_name, s.class_name, s.faculty
+    `SELECT c.id AS card_id, c.status AS card_status, r.id AS registration_id, r.*, s.mssv, s.full_name, s.class_name, s.faculty
      FROM cards c JOIN registrations r ON r.id = c.registration_id JOIN students s ON s.id = r.student_id
      WHERE c.uid = ? AND c.status IN ('active','locked') ORDER BY c.id DESC LIMIT 1`,
     uid

@@ -21,7 +21,7 @@
     events.push({ t: c.issued_at, ic: 'credit-card', cls: 'violet', l: 'Cấp thẻ', d: c.uid });
     if (c.closed_at) events.push(c.status === 'locked'
       ? { t: c.closed_at, ic: 'lock', cls: 'red', l: 'Khoá thẻ', d: c.uid }
-      : { t: c.closed_at, ic: 'box-arrow-in-down', cls: 'slate', l: 'Thu hồi thẻ', d: c.uid });
+      : { t: c.closed_at, ic: 'x-circle', cls: 'slate', l: 'Huỷ thẻ', d: c.uid });
   });
   payments.filter((p) => p.type === 'monthly').forEach((p) => events.push({ t: p.created_at, ic: 'calendar-plus', cls: 'amber', l: `Đóng phí ${p.months} tháng` }));
   events.sort((a, b) => (a.t < b.t ? 1 : a.t > b.t ? -1 : 0));
@@ -57,14 +57,14 @@
       <% flow.forEach((f, i) => { const cls = ended && i === stepIdx ? 'stop' : i < stepIdx || (i === stepIdx && reg.status === 'active') ? 'done' : i === stepIdx ? 'now' : ''; %>
         <div class="pf-step <%= cls %>">
           <span class="pf-dot"><i class="bi bi-<%= cls === 'done' ? 'check-lg' : cls === 'stop' ? 'x-lg' : 'circle-fill' %>"></i></span>
-          <span class="pf-label"><%= ended && i === stepIdx ? (reg.status === 'rejected' ? 'Bị từ chối' : 'Đã trả thẻ') : f %></span>
+          <span class="pf-label"><%= ended && i === stepIdx ? (reg.status === 'rejected' ? 'Bị từ chối' : 'Đã kết thúc') : f %></span>
         </div>
       <% }) %>
     </div>
 
     <div class="ph-stats">
       <div><span>Hạn vé</span><b class="<%= left !== null && left < 0 ? 'text-danger' : '' %>"><%= reg.expires_on ? u.fmtDate(reg.expires_on) : '—' %></b><em><%= reg.status === 'active' ? fmtLeft : '' %></em></div>
-      <div><span>Thẻ đang dùng</span><b class="mono"><%= activeCard ? activeCard.uid : '—' %></b><em><%= activeCard ? 'cấp ' + u.fmtDate(activeCard.issued_at) : cards.length ? 'thẻ đã khoá / thu hồi' : 'chưa cấp' %></em></div>
+      <div><span>Thẻ đang dùng</span><b class="mono"><%= activeCard ? activeCard.uid : '—' %></b><em><%= activeCard ? 'cấp ' + u.fmtDate(activeCard.issued_at) : cards.length ? 'thẻ đã khoá / huỷ' : 'chưa cấp' %></em></div>
       <div><span>Tổng đã thu</span><b><%= u.fmtMoney(paidTotal) %></b><em><%= payments.length %> giao dịch</em></div>
       <div><span>Lượt gửi xe</span><b><%= sessions.length %><%= sessions.length >= 30 ? '+' : '' %></b><em><%= sessions[0] ? 'gần nhất ' + u.fmtDateTime(sessions[0].time_in) : 'chưa có' %></em></div>
     </div>
@@ -121,27 +121,14 @@
       <% if (reg.status === 'approved') { %>
         <div class="card act-card primary mb-3">
           <div class="act-head"><span class="kpi-ic ic-blue"><i class="bi bi-credit-card-2-front"></i></span>
-            <div><div class="panel-title">Cấp thẻ & thu phí lần đầu</div><div class="panel-sub">Sinh viên mang thẻ SV đến nhà xe. Đối chiếu MSSV, thu tiền rồi quẹt thẻ.
-              Sinh viên chọn: <b><%= reg.card_kind === 'student' ? 'dùng thẻ sinh viên' : 'nhận thẻ từ nhà xe' %></b>.</div></div></div>
-          <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/cap-the" class="act-body ck-form" autocomplete="off">
+            <div><div class="panel-title">Cấp thẻ & thu phí lần đầu</div><div class="panel-sub">Sinh viên mang thẻ SV đến nhà xe để đối chiếu MSSV. Thu tiền rồi quẹt thẻ từ mới để gán vào hồ sơ.</div></div></div>
+          <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/cap-the" class="act-body" autocomplete="off">
             <div class="row g-3">
               <div class="col-md-7">
-                <label class="form-label fw-semibold">Loại thẻ</label>
-                <div class="seg-tabs w-100 mb-3">
-                  <input type="radio" class="btn-check" name="card_kind" id="ik1" value="student" <%= reg.card_kind === 'student' ? 'checked' : '' %>><label for="ik1" class="seg-opt"><i class="bi bi-person-vcard"></i> Thẻ sinh viên</label>
-                  <input type="radio" class="btn-check" name="card_kind" id="ik2" value="rfid" <%= reg.card_kind !== 'student' ? 'checked' : '' %>><label for="ik2" class="seg-opt"><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</label>
-                </div>
-                <label class="form-label fw-semibold"><span class="k-stu">Quẹt thẻ sinh viên · lần 1</span><span class="k-rfid">Mã thẻ (UID)</span></label>
+                <label class="form-label fw-semibold">Mã thẻ từ (UID)</label>
                 <div class="uid-input"><i class="bi bi-broadcast"></i>
                   <input name="uid" class="form-control form-control-lg mono" placeholder="Đặt con trỏ ở đây rồi quẹt thẻ" autofocus required onkeydown="if(event.key==='Enter'){event.preventDefault();}"><button type="button" class="uid-sim" data-uid-sim title="Chưa có đầu đọc? Tạo mã thẻ ngẫu nhiên như vừa quẹt"><i class="bi bi-magic"></i><span> Mô phỏng quẹt</span></button></div>
-                <div class="k-stu mt-2">
-                  <label class="form-label fw-semibold">Quẹt lại · lần 2 <span class="text-secondary fw-normal small">(nhấc thẻ ra rồi đặt lại)</span></label>
-                  <div class="uid-input"><i class="bi bi-arrow-repeat"></i>
-                    <input name="uid2" class="form-control form-control-lg mono" placeholder="Quẹt lại cùng thẻ" onkeydown="if(event.key==='Enter'){event.preventDefault();}"><button type="button" class="uid-sim" data-uid-sim="again" title="Chưa có đầu đọc? Mô phỏng chạm lại cùng thẻ"><i class="bi bi-magic"></i><span> Mô phỏng quẹt</span></button></div>
-                  <div class="uid-check small mt-1"></div>
-                </div>
-                <div class="form-text"><span class="k-stu">Hai lần phải ra <b>cùng một mã</b>: thẻ đổi mã mỗi lần chạm thì chuyển sang thẻ từ nhà xe. Chỉ lưu mã chip, <b>không ghi số thẻ ngân hàng</b>.</span>
-                  <span class="k-rfid">Đầu đọc USB sẽ tự điền mã thẻ. Chưa có đầu đọc thì bấm <b>Mô phỏng quẹt</b>.</span></div>
+                <div class="form-text">Đầu đọc USB sẽ tự điền mã thẻ. Chưa có đầu đọc thì bấm <b>Mô phỏng quẹt</b>.</div>
                 <label class="form-label fw-semibold mt-3">Hình thức thu</label>
                 <div class="seg-tabs w-100">
                   <input type="radio" class="btn-check" name="method" id="m1" value="tien_mat" checked><label for="m1" class="seg-opt"><i class="bi bi-cash"></i> Tiền mặt</label>
@@ -150,22 +137,19 @@
               </div>
               <div class="col-md-5">
                 <div class="bill has-kind">
-                  <div class="bill-kind k-stu"><span class="ck-art stu"><i class="bi bi-person-vcard"></i><i class="bi bi-wifi w"></i></span>
-                    <div><b>Thẻ sinh viên</b><small>Không thu cọc, sinh viên giữ thẻ của mình. Gắn mã chip vào hồ sơ.</small></div></div>
-                  <div class="bill-kind k-rfid"><span class="ck-art rfid"><i class="bi bi-credit-card-2-front"></i></span>
-                    <div><b>Thẻ từ nhà xe</b><small>Thu cọc, hoàn lại khi sinh viên trả thẻ còn nguyên vẹn.</small></div></div>
+                  <div class="bill-kind"><span class="ck-art rfid"><i class="bi bi-credit-card-2-front"></i></span>
+                    <div><b>Thẻ từ nhà xe</b><small>Thu cọc làm thẻ, không hoàn lại. Sinh viên giữ luôn thẻ.</small></div></div>
                   <div class="mt-auto"></div>
-                  <div class="bill-row k-rfid"><span>Cọc thẻ (hoàn lại)</span><b><%= u.fmtMoney(settings.deposit_fee) %></b></div>
-                  <div class="bill-row k-stu"><span>Cọc thẻ sinh viên</span><b><%= settings.student_deposit_fee ? u.fmtMoney(settings.student_deposit_fee) : 'Không thu' %></b></div>
+                  <div class="bill-row"><span>Cọc làm thẻ (không hoàn lại)</span><b><%= u.fmtMoney(settings.deposit_fee) %></b></div>
                   <div class="bill-row"><span>Phí tháng đầu</span><b><%= u.fmtMoney(settings.monthly_fee) %></b></div>
-                  <div class="bill-total"><span>Cần thu</span><b class="k-rfid"><%= u.fmtMoney(u.firstFee(settings, 'rfid').total) %></b><b class="k-stu"><%= u.fmtMoney(u.firstFee(settings, 'student').total) %></b></div>
+                  <div class="bill-total"><span>Cần thu</span><b><%= u.fmtMoney(u.firstFee(settings).total) %></b></div>
                 </div>
               </div>
               <div class="col-12">
                 <label class="confirm-box"><input class="form-check-input" type="checkbox" name="paid" value="1" required>
                   <span>Đã đối chiếu <b>thẻ sinh viên</b> (MSSV <%= reg.mssv %>) và <b>đã thu đủ tiền</b>.</span></label>
               </div>
-              <div class="col-12 text-end"><button class="btn btn-primary btn-lg px-4"><i class="bi bi-credit-card-2-front"></i> <span class="k-rfid">Cấp thẻ & kích hoạt vé</span><span class="k-stu">Liên kết thẻ SV & kích hoạt vé</span></button></div>
+              <div class="col-12 text-end"><button class="btn btn-primary btn-lg px-4"><i class="bi bi-credit-card-2-front"></i> Cấp thẻ & kích hoạt vé</button></div>
             </div>
           </form>
         </div>
@@ -199,13 +183,13 @@
           <div class="col-lg-6">
             <div class="card act-card h-100">
               <div class="act-head"><span class="kpi-ic ic-violet"><i class="bi bi-credit-card"></i></span>
-                <div><div class="panel-title">Thẻ quẹt</div><div class="panel-sub">Khoá khi sinh viên báo mất, đổi khi thẻ hỏng hoặc làm lại thẻ SV.</div></div></div>
+                <div><div class="panel-title">Thẻ quẹt</div><div class="panel-sub">Khoá khi sinh viên báo mất, đổi thẻ mới khi thẻ mất hoặc hỏng.</div></div></div>
               <div class="act-body d-flex flex-column">
                 <% if (activeCard) { %>
                   <% const pmA = (reg.plate || '').match(/^(\d{2})-?([A-ZĐ]{1,2}\d{0,2})[- ]([\d.]+)$/); const leftA = reg.expires_on ? u.daysLeft(reg.expires_on) : null; %>
                   <div class="adm-card mb-2">
                     <%- include('../partials/pass', { pass: {
-                      kind: activeCard.kind, tag: activeCard.kind === 'student' ? 'THẺ SV' : 'RFID',
+                      tag: 'RFID',
                       name: reg.full_name, mssv: reg.mssv, cls: reg.class_name, fac: reg.faculty,
                       plate: pmA ? `${pmA[1]}-${pmA[2]} ${pmA[3]}` : reg.plate, plateCls: pmA ? '' : 'none',
                       vtype: reg.vehicle_type, vdesc: reg.vehicle_desc, uid: activeCard.uid,
@@ -213,40 +197,27 @@
                       expNote: leftA === null ? '' : leftA >= 0 ? `Còn ${leftA} ngày` : `Quá hạn ${-leftA} ngày`,
                       tone: leftA === null ? '' : leftA < 0 ? 'bad' : leftA <= settings.expiring_days ? 'warn' : 'ok' } }) %>
                   </div>
-                  <div class="small text-secondary mb-3"><i class="bi bi-<%= activeCard.kind === 'student' ? 'person-vcard' : 'credit-card-2-front' %>"></i>
-                    <%= activeCard.kind === 'student' ? 'Thẻ sinh viên đã liên kết' : 'Thẻ từ nhà xe' %> · mã <span class="mono"><%= activeCard.uid %></span> · cấp lúc <%= u.fmtDateTime(activeCard.issued_at) %></div>
+                  <div class="small text-secondary mb-3"><i class="bi bi-credit-card-2-front"></i>
+                    Thẻ từ nhà xe · mã <span class="mono"><%= activeCard.uid %></span> · cấp lúc <%= u.fmtDateTime(activeCard.issued_at) %></div>
                   <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/khoa-the" class="d-flex gap-2 mb-2" onsubmit="return confirm('Khoá thẻ này? Thẻ sẽ bị từ chối tại cổng.')">
                     <input name="reason" class="form-control form-control-sm" placeholder="Lý do (mất thẻ, hỏng…)">
                     <button class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-lock"></i> Khoá thẻ</button>
                   </form>
-                  <button class="btn btn-sm btn-light w-100" data-bs-toggle="collapse" data-bs-target="#swapCard"><i class="bi bi-arrow-left-right"></i> Đổi thẻ / liên kết thẻ khác</button>
+                  <button class="btn btn-sm btn-light w-100" data-bs-toggle="collapse" data-bs-target="#swapCard"><i class="bi bi-arrow-left-right"></i> Đổi thẻ khác</button>
                 <% } else { %>
                   <div class="alert alert-danger py-2 small mb-2"><i class="bi bi-lock-fill"></i> Không có thẻ hoạt động (đã khoá do mất). Cấp thẻ mới bên dưới.</div>
                 <% } %>
                 <div class="collapse <%= activeCard ? '' : 'show' %> mt-2" id="swapCard">
-                  <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/cap-lai" class="vstack gap-2 ck-form" autocomplete="off">
-                    <div class="seg-tabs sm w-100">
-                      <input type="radio" class="btn-check" name="card_kind" id="rk1" value="student" <%= reg.card_kind === 'student' ? 'checked' : '' %>><label for="rk1" class="seg-opt"><i class="bi bi-person-vcard"></i> Thẻ SV</label>
-                      <input type="radio" class="btn-check" name="card_kind" id="rk2" value="rfid" <%= reg.card_kind !== 'student' ? 'checked' : '' %>><label for="rk2" class="seg-opt"><i class="bi bi-credit-card-2-front"></i> Thẻ từ</label>
-                    </div>
+                  <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/cap-lai" class="vstack gap-2" autocomplete="off">
                     <div class="uid-input"><i class="bi bi-broadcast"></i><input name="uid" class="form-control mono" placeholder="Quẹt thẻ mới" required onkeydown="if(event.key==='Enter'){event.preventDefault();}"><button type="button" class="uid-sim" data-uid-sim title="Chưa có đầu đọc? Tạo mã thẻ ngẫu nhiên như vừa quẹt"><i class="bi bi-magic"></i><span> Mô phỏng quẹt</span></button></div>
-                    <div class="uid-input k-stu"><i class="bi bi-arrow-repeat"></i><input name="uid2" class="form-control mono" placeholder="Quẹt lại lần 2" onkeydown="if(event.key==='Enter'){event.preventDefault();}"><button type="button" class="uid-sim" data-uid-sim="again" title="Chưa có đầu đọc? Mô phỏng chạm lại cùng thẻ"><i class="bi bi-magic"></i><span> Mô phỏng quẹt</span></button></div>
-                    <div class="uid-check small k-stu"></div>
-                    <div class="form-check k-rfid"><input class="form-check-input" type="checkbox" name="charge_deposit" value="1" id="cd" <%= activeCard ? '' : 'checked' %>><label class="form-check-label small" for="cd">Thu cọc thẻ mới <%= u.fmtMoney(settings.deposit_fee) %> (thẻ cũ bị mất)</label></div>
-                    <% if (settings.student_deposit_fee) { %><div class="form-check k-stu"><input class="form-check-input" type="checkbox" name="charge_deposit" value="1" id="cds"><label class="form-check-label small" for="cds">Thu cọc thẻ SV <%= u.fmtMoney(settings.student_deposit_fee) %> (chưa thu trước đó)</label></div><% } %>
-                    <div class="small text-secondary k-stu">Thẻ SV làm lại có chip mới: quẹt 2 lần để liên kết lại.</div>
-                    <button class="btn btn-sm btn-primary"><i class="bi bi-credit-card"></i> <span class="k-rfid">Cấp thẻ mới</span><span class="k-stu">Liên kết thẻ SV</span></button>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="charge_deposit" value="1" id="cd" checked><label class="form-check-label small" for="cd">Thu cọc làm thẻ mới <%= u.fmtMoney(settings.deposit_fee) %> (không hoàn lại)</label></div>
+                    <div class="d-flex gap-2"><input type="radio" class="btn-check" name="method" id="cm1" value="tien_mat" checked><label for="cm1" class="btn btn-sm btn-outline-secondary flex-fill"><i class="bi bi-cash"></i> Tiền mặt</label>
+                      <input type="radio" class="btn-check" name="method" id="cm2" value="chuyen_khoan"><label for="cm2" class="btn btn-sm btn-outline-secondary flex-fill"><i class="bi bi-bank"></i> Chuyển khoản</label></div>
+                    <div class="small text-secondary"><i class="bi bi-info-circle"></i> Thẻ cũ bị huỷ, không dùng lại được. Hạn vé giữ nguyên. Bỏ chọn ô thu cọc nếu thẻ hỏng do lỗi nhà xe.</div>
+                    <button class="btn btn-sm btn-primary"><i class="bi bi-credit-card"></i> Cấp thẻ mới</button>
                   </form>
                 </div>
-                <div class="return-box mt-auto">
-                  <div class="rb-title"><i class="bi bi-box-arrow-in-down"></i> <%= activeCard && activeCard.kind === 'student' ? 'Huỷ liên kết & kết thúc vé tháng' : 'Trả thẻ & kết thúc vé tháng' %></div>
-                  <div class="small text-secondary mb-2"><%= activeCard && activeCard.kind === 'student' ? 'Thẻ sinh viên không bị thu hồi, chỉ gỡ khỏi hệ thống nhà xe.' : 'Thu hồi thẻ để tái sử dụng. Hoàn cọc nếu thẻ còn nguyên vẹn.' %></div>
-                  <form method="post" action="/quan-tri/ho-so/<%= reg.id %>/tra-the" class="d-flex flex-wrap gap-2 align-items-center justify-content-between" onsubmit="return confirm('Xác nhận thu hồi thẻ và kết thúc vé tháng?')">
-              <% if (depositHeld > 0) { %><div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="refund" value="1" id="rf" <%= activeCard ? 'checked' : '' %>><label class="form-check-label small" for="rf">Hoàn cọc đã thu <%= u.fmtMoney(depositHeld) %></label></div>
-              <% } else { %><span class="small text-secondary"><i class="bi bi-info-circle"></i> Không có tiền cọc để hoàn</span><% } %>
-              <button class="btn btn-sm btn-outline-dark"><i class="bi bi-box-arrow-in-down"></i> <%= activeCard && activeCard.kind === 'student' ? 'Huỷ liên kết' : 'Thu hồi thẻ' %></button>
-            </form>
-                </div>
+
               </div>
             </div>
           </div>
@@ -257,7 +228,7 @@
         <div class="card act-card mb-3"><div class="act-head">
           <span class="kpi-ic <%= reg.status === 'rejected' ? 'ic-red' : 'ic-slate' %>"><i class="bi bi-<%= reg.status === 'rejected' ? 'x-octagon' : 'archive' %>"></i></span>
           <div><div class="panel-title"><%= reg.status === 'rejected' ? 'Hồ sơ đã bị từ chối' : 'Vé tháng đã kết thúc' %></div>
-            <div class="panel-sub"><%= reg.note || (reg.status === 'rejected' ? 'Không ghi lý do.' : 'Thẻ đã được thu hồi.') %> Sinh viên có thể đăng ký lại từ trang cá nhân.</div></div>
+            <div class="panel-sub"><%= reg.note || (reg.status === 'rejected' ? 'Không ghi lý do.' : 'Vé tháng đã kết thúc.') %> Sinh viên có thể đăng ký lại từ trang cá nhân.</div></div>
         </div></div>
       <% } %>
       <% if (!tlLeft) tl() %>
@@ -354,7 +325,7 @@
     const addM = (d, m) => { const r = new Date(d); const day = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + m); r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
     const upd = () => {
       const m = Number(document.querySelector('input[name="months"]:checked').value);
-      out.textContent = new Intl.NumberFormat('vi-VN').format(m * fee) + ' đ';
+      out.textContent = new Intl.NumberFormat('vi-VN').format(m * fee) + ' vnđ';
       document.getElementById('newExp').textContent = addM(base, m).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
     };
     document.querySelectorAll('input[name="months"]').forEach((r) => r.addEventListener('change', upd));
@@ -363,34 +334,9 @@
 </script>
 <script>
   // Mô phỏng đầu đọc USB: gõ lần lượt 8 ký tự hex như một lần quẹt thẻ thật
-  // Loại thẻ: hiện/ẩn ô quẹt lần 2 (thẻ sinh viên) và kiểm tra 2 lần quẹt có cùng mã
-  document.querySelectorAll('.ck-form').forEach((form) => {
-    const u1 = form.querySelector('[name=uid]'), u2 = form.querySelector('[name=uid2]'), chk = form.querySelector('.uid-check');
-    const norm = (v) => v.toUpperCase().replace(/[^0-9A-F]/g, '');
-    const sync = () => {
-      const stu = form.querySelector('[name=card_kind]:checked').value === 'student';
-      form.classList.toggle('is-stu', stu);
-      // Ô của loại thẻ không chọn thì không gửi lên (tránh thu nhầm cọc của loại kia)
-      form.querySelectorAll('.k-rfid input, .k-rfid select').forEach((i) => { i.disabled = stu; });
-      form.querySelectorAll('.k-stu input, .k-stu select').forEach((i) => { i.disabled = !stu; });
-      u2.required = stu;
-      const a = norm(u1.value), b = norm(u2.value);
-      let msg = '', cls = '';
-      if (stu && a.length === 8 && a.startsWith('08')) { msg = '<i class="bi bi-x-circle-fill"></i> Mã bắt đầu bằng 08 là mã ngẫu nhiên: thẻ này không dùng làm thẻ xe được.'; cls = 'bad'; }
-      else if (stu && a && b) { msg = a === b ? '<i class="bi bi-check-circle-fill"></i> Hai lần quẹt cùng một mã: dùng được.' : '<i class="bi bi-x-circle-fill"></i> Hai lần quẹt ra 2 mã khác nhau: thẻ đổi mã mỗi lần chạm, hãy cấp thẻ từ nhà xe.'; cls = a === b ? 'ok' : 'bad'; }
-      if (chk) { chk.innerHTML = msg; chk.className = `uid-check small mt-1 ${cls} ${chk.classList.contains('k-stu') ? 'k-stu' : ''}`; }
-    };
-    form.querySelectorAll('[name=card_kind]').forEach((r) => r.addEventListener('change', sync));
-    [u1, u2].forEach((i) => i.addEventListener('input', sync));
-    sync();
-  });
-
   document.querySelectorAll('[data-uid-sim]').forEach((b) => b.addEventListener('click', () => {
     const box = b.closest('.uid-input'), inp = box.querySelector('input');
-    // "again": chạm lại cùng thẻ → lấy lại mã của lần 1 (thẻ có UID cố định)
-    const first = b.dataset.uidSim === 'again' ? b.closest('form').querySelector('[name=uid]').value.trim() : '';
-    if (b.dataset.uidSim === 'again' && !first) { b.closest('form').querySelector('[name=uid]').focus(); return; }
-    const uid = first || Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const uid = Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, '0')).join('').toUpperCase();
     b.disabled = true; inp.value = ''; box.classList.remove('scanned'); box.classList.add('scanning');
     let i = 0;
     const t = setInterval(() => {

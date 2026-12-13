@@ -11,7 +11,7 @@
   <div class="card">
     <div class="card-header toolbar">
       <div class="seg-tabs">
-        <% [['all', 'Tất cả'], ['pending', 'Chờ duyệt'], ['approved', 'Chờ nhận thẻ'], ['active', 'Đang dùng'], ['expiring', 'Sắp hết hạn'], ['expired', 'Hết hạn'], ['rejected', 'Từ chối'], ['cancelled', 'Đã trả thẻ']].forEach(([k, l]) => { %>
+        <% [['all', 'Tất cả'], ['pending', 'Chờ duyệt'], ['approved', 'Chờ nhận thẻ'], ['active', 'Đang dùng'], ['expiring', 'Sắp hết hạn'], ['expired', 'Hết hạn'], ['rejected', 'Từ chối'], ['cancelled', 'Đã kết thúc']].forEach(([k, l]) => { %>
           <a href="?status=<%= k %>&q=<%= encodeURIComponent(q) %>" class="<%= status === k ? 'active' : '' %>"><%= l %><% if (counts[k]) { %><span class="cnt"><%= counts[k] %></span><% } %></a>
         <% }) %>
       </div>

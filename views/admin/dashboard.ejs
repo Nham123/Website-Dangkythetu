@@ -33,7 +33,7 @@
     ].forEach(k => { %>
       <div class="col-6 col-xl-3"><a href="<%= k[0] %>" class="text-decoration-none d-block h-100">
         <div class="card kpi-card"><div class="kpi-ic <%= k[2] %>"><i class="bi bi-<%= k[1] %>"></i></div>
-          <div><div class="kpi-v"><%= k[3] %></div><div class="kpi-l"><%= k[4] %></div></div></div>
+          <div><div class="kpi-v<%= /vnđ/.test(k[3]) ? ' money' : '' %>"><%= String(k[3]).replace(/ vnđ$/, '') %><% if (/ vnđ$/.test(k[3])) { %><wbr><small class="kpi-unit">vnđ</small><% } %></div><div class="kpi-l"><%= k[4] %></div></div></div>
       </a></div>
     <% }) %>
   </div>

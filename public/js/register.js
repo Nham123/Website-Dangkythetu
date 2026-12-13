@@ -34,28 +34,10 @@
   };
   const sections = { 1: ['name', 'mssv', 'cls', 'fac', 'phone', 'email'], 2: ['plate', 'desc'], 3: ['pw', 'pw2'] };
 
-  // Phần xem trước có 2 mẫu thẻ (thẻ SV / thẻ từ): cập nhật mọi phần tử cùng data-live
+  // Phần xem trước thẻ từ: cập nhật mọi phần tử cùng data-live
   const live = (k) => document.querySelectorAll(`[data-live="${k}"]`);
   const text = (k, v, ph) => live(k).forEach((el) => { el.textContent = v || ph; el.classList.toggle('empty', !v); });
 
-  // Loại thẻ: thẻ sinh viên thì không cọc
-  const feeTotal = $('feeTotal');
-  const money = (n) => n.toLocaleString('vi-VN') + ' đ';
-  function syncKind() {
-    const k = document.querySelector('input[name="card_kind"]:checked');
-    const stu = !k || k.value === 'student';
-    const dep = Number(stu ? feeTotal.dataset.stuDeposit : feeTotal.dataset.deposit) || 0;
-    const total = Number(feeTotal.dataset.monthly) + dep;
-    $('feeDeposit').style.display = stu ? 'none' : '';
-    $('feeStu').style.display = stu ? '' : 'none';
-    feeTotal.textContent = money(total);
-    $('agreeTotal').textContent = money(total);
-    $('agreeWhat').textContent = dep ? '(cọc + phí tháng đầu)' : '(phí tháng đầu)';
-    // Xem trước: thẻ sinh viên hoặc thẻ từ nhà xe
-    document.querySelectorAll('.reg-side .pv').forEach((el) => { el.hidden = !el.classList.contains(stu ? 'pv-student' : 'pv-rfid'); });
-  }
-  document.querySelectorAll('input[name="card_kind"]').forEach((r) => r.addEventListener('change', syncKind));
-  syncKind();
 
   function render() {
     // Xem trước thẻ
@@ -63,8 +45,8 @@
     text('pMssv', f.mssv.value.trim(), '——————————');
     text('pClass', f.cls.value.trim().toUpperCase(), '——');
     live('pFac').forEach((el) => {
-      const fac = el.closest('.scard') ? f.fac.value.replace(/^Khoa /, '') : f.fac.value;
-      el.textContent = fac || (el.closest('.scard') ? '——' : 'Khoa ——'); el.classList.toggle('empty', !fac);
+      const fac = f.fac.value;
+      el.textContent = fac || 'Khoa ——'; el.classList.toggle('empty', !fac);
     });
     live('pType').forEach((el) => { el.textContent = vtype(); });
     live('pDesc').forEach((el) => { el.textContent = f.desc.value.trim() || '\u00a0'; });

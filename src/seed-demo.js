@@ -35,7 +35,7 @@ const plate = () => `${pick(['43', '43', '43', '92', '75', '74'])}${pick(['B1', 
 // Kế hoạch: trạng thái hồ sơ cho từng sinh viên
 const plan = [
   ...Array(18).fill('normal'), 'expiring', 'expiring', 'expired', 'expired', 'lost',
-  'pending', 'pending', 'pending', 'approved', 'approved', 'rejected', 'cancelled',
+  'pending', 'pending', 'pending', 'approved', 'approved', 'rejected', 'expired',
 ];
 
 const regs = [];
@@ -70,8 +70,9 @@ tx(() => {
     const cardUid = uid();
     const issuedTs = at(issued, ri(7, 16), ri(0, 59));
     const cid = run(`INSERT INTO cards(uid, registration_id, status, issued_at, issued_by) VALUES (?,?, 'active', ?, ?)`, cardUid, rid, issuedTs, adminId).lastInsertRowid;
-    run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'deposit', 50000, ?, 'Cọc thẻ từ khi nhận thẻ', ?, ?)`,
+    run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'deposit', 50000, ?, 'Cọc làm thẻ (không hoàn lại)', ?, ?)`,
       rid, pick(['tien_mat', 'chuyen_khoan']), adminId, issuedTs);
+
     let exp = null;
     for (let k = 1; k <= n; k++) {
       const after = U.addMonths(issued, k);
@@ -80,12 +81,7 @@ tx(() => {
         rid, exp, after, pick(['tien_mat', 'chuyen_khoan']), k === 1 ? 'Phí tháng đầu tiên' : 'Gia hạn 1 tháng', adminId, payDate);
       exp = after;
     }
-    if (kind === 'cancelled') {
-      const ts = at(U.addDays(target, 1), 10, 15);
-      run(`UPDATE cards SET status='returned', closed_at=?, close_reason='Sinh viên trả thẻ' WHERE id=?`, ts, cid);
-      run(`INSERT INTO payments(registration_id, type, amount, method, note, created_by, created_at) VALUES (?, 'refund', -50000, 'tien_mat', 'Hoàn cọc khi trả thẻ', ?, ?)`, rid, adminId, ts);
-      run(`UPDATE registrations SET note='Đã trả thẻ' WHERE id=?`, rid);
-    }
+
     if (kind === 'lost') {
       const ts = at(U.addDays(today, -2), 18, 40);
       run(`UPDATE cards SET status='locked', closed_at=?, close_reason='Sinh viên báo mất thẻ qua website' WHERE id=?`, ts, cid);

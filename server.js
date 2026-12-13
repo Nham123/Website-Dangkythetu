@@ -14,8 +14,19 @@ const fs = require('fs');
 const LOGO_FILE = path.join(__dirname, 'public/img/logo-ued.png');
 const LOGO = () => (fs.existsSync(LOGO_FILE) ? '/img/logo-ued.png' : '/img/emblem.svg');
 
+// Gắn phiên bản (thời điểm sửa file) vào đường dẫn CSS/JS: /css/ued.css → /css/ued.css?v=m4x9k2.
+// File đổi thì đường dẫn đổi, trình duyệt và Cloudflare tải bản mới thay vì dùng bản cũ đã lưu.
+const asset = (p) => {
+  try { return `${p}?v=${Math.floor(fs.statSync(path.join(__dirname, 'public', p)).mtimeMs).toString(36)}`; } catch { return p; }
+};
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Website chạy sau Cloudflare Tunnel (cloudflared trên cùng máy): tin header X-Forwarded-* từ 127.0.0.1
+// để req.protocol là https và req.ip là IP thật của người dùng.
+app.set('trust proxy', 'loopback');
+app.locals.asset = asset; // dùng được trong mọi trang, kể cả trang báo lỗi
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));

@@ -110,11 +110,6 @@ Side view of a student on a scooter tapping a card on the RFID reader of the "L�
 High three-quarter view of the gate area from Image 1 at noon, showing two clear flows: on the right "LỐI VÀO" lane with RFID barriers where students tap cards and pass quickly (Lane 1), and on the left a separate side lane where a staff member hands paper tickets to visitors (Lane 2). Orderly traffic, many scooters, trees casting soft shadows. Composition 16:9.
 ```
 
-### D – Thẻ sinh viên dùng làm thẻ xe (cạnh bảng phí)
-```
-Macro photo of a hand holding a cream-colored student card with a gold chip and a contactless symbol (no readable text, no numbers, no bank logo; place the logo from Image 2 small in the top-left corner of the card) in front of the RFID reader of the gate from Image 1, green light glowing, yellow barrier post softly blurred behind. Composition 4:3.
-```
-
 ### E – Dải đầu trang Đăng ký / Tra cứu / Hướng dẫn
 ```
 Very wide, calm crop of the blue awning and the green "CỔNG SINH VIÊN" sign area from Image 1, seen from slightly below, with tree leaves at the top. Apply a soft dark-blue overlay feel (deep blue #054FA8 tones) so white text placed on top stays readable. No people in focus. Composition 4:1.
