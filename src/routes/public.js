@@ -3,7 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { one, run, getSettings } = require('../db');
-const { nowStr, plateKey, formatPlate, FACULTIES, VEHICLE_TYPES, ticketState } = require('../utils');
+const { nowStr, plateKey, formatPlate, FACULTIES, VEHICLE_TYPES, ticketState, CONTACT_TOPICS } = require('../utils');
 const { latestForStudent } = require('../services/registrations');
 
 const router = express.Router();
@@ -12,7 +12,9 @@ router.get('/', (req, res) => res.render('public/home', { title: 'Trang chủ' }
 
 router.get('/dang-ky', (req, res) => {
   if (req.session.user && req.session.user.role === 'student') return res.redirect('/sinh-vien');
-  res.render('public/register', { title: 'Đăng ký vé tháng', form: {}, errors: {}, FACULTIES, VEHICLE_TYPES });
+  // Nút ở trang chủ có thể chọn sẵn loại thẻ: /dang-ky?the=rfid
+  const form = req.query.the === 'rfid' ? { card_kind: 'rfid' } : {};
+  res.render('public/register', { title: 'Đăng ký vé tháng', form, errors: {}, FACULTIES, VEHICLE_TYPES });
 });
 
 // Kiểm tra dữ liệu form đăng ký; dùng chung cho đăng ký mới và đăng ký lại
@@ -36,17 +38,14 @@ router.post('/dang-ky', (req, res) => {
   if (!f.class_name) errors.class_name = 'Nhập lớp sinh hoạt (VD: 24SCD).';
   if (!f.faculty) errors.faculty = 'Chọn khoa của bạn.';
   if (!/^0\d{9}$/.test(f.phone || '')) errors.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0.';
-  if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) errors.email = 'Email chưa đúng định dạng.';
+  f.email = (f.email || '').trim();
+  const domain = getSettings().school_email_domain;
+  if (!new RegExp(`^[^\\s@]+@${domain.replace(/\./g, '\\.')}$`, 'i').test(f.email)) errors.email = `Nhập email nhà trường (…@${domain}) để nhận mã xác nhận.`;
   const key = validateVehicle(f, errors);
   if (!f.password || f.password.length < 6) errors.password = 'Mật khẩu tối thiểu 6 ký tự.';
   if (f.password !== f.password2) errors.password2 = 'Mật khẩu nhập lại không khớp.';
   if (!f.agree) errors.agree = 'Bạn cần đồng ý với quy định để gửi đăng ký.';
-  f.otp_channel = f.otp_channel === 'email' ? 'email' : 'sms';
   f.card_kind = f.card_kind === 'rfid' ? 'rfid' : 'student';
-  const domain = getSettings().school_email_domain;
-  if (f.otp_channel === 'email' && !errors.email && !new RegExp(`@${domain.replace(/\./g, '\\.')}$`, 'i').test(f.email || '')) {
-    errors.email = `Nhận mã qua email thì cần email nhà trường (…@${domain}).`;
-  }
 
   if (!errors.mssv && one('SELECT id FROM students WHERE mssv=?', f.mssv)) {
     errors.mssv = 'MSSV này đã có tài khoản. Vui lòng đăng nhập để xem hồ sơ.';
@@ -61,34 +60,32 @@ router.post('/dang-ky', (req, res) => {
     return res.status(400).render('public/register', { title: 'Đăng ký vé tháng', form: f, errors, FACULTIES, VEHICLE_TYPES });
   }
 
-  // Chưa tạo tài khoản ngay: gửi mã OTP (mô phỏng) để xác nhận số điện thoại / email trước
+  // Chưa tạo tài khoản ngay: gửi mã OTP (mô phỏng) về email nhà trường để xác nhận trước
   const pwHash = bcrypt.hashSync(f.password, 10);
   delete f.password; delete f.password2;
   req.session.pendingReg = { f, key, pwHash, attempts: 0, sends: 0 };
-  sendOtp(req.session.pendingReg, f.otp_channel);
+  sendOtp(req.session.pendingReg);
   res.redirect('/dang-ky/xac-nhan');
 });
 
-// ---------- Xác nhận OTP khi đăng ký (mô phỏng, không gửi SMS / email thật) ----------
+// ---------- Xác nhận OTP khi đăng ký: chỉ gửi về email nhà trường (mô phỏng, không gửi email thật) ----------
 const OTP_TTL = 5 * 60 * 1000;     // mã có hiệu lực 5 phút
 const OTP_RESEND = 60 * 1000;      // chờ 60 giây mới được gửi lại
 const OTP_MAX_TRIES = 5;           // nhập sai quá 5 lần phải lấy mã mới
 const OTP_MAX_SENDS = 5;           // tối đa 5 lần gửi cho một phiếu
 
-function sendOtp(p, channel) {
-  p.channel = channel;
-  p.target = channel === 'email' ? p.f.email : p.f.phone;
+function sendOtp(p) {
+  p.channel = 'email';
+  p.target = p.f.email;
   p.otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   p.sentAt = Date.now();
   p.expiresAt = p.sentAt + OTP_TTL;
   p.attempts = 0;
   p.sends += 1;
-  console.log(`[OTP mô phỏng] ${channel === 'email' ? 'Email' : 'SMS'} tới ${p.target}: ${p.otp}`);
+  console.log(`[OTP mô phỏng] Email tới ${p.target}: ${p.otp}`);
 }
 
-const maskTarget = (p) => (p.channel === 'email'
-  ? p.target.replace(/^(.{2}).*(@.*)$/, '$1•••$2')
-  : `${p.target.slice(0, 3)} •••• ${p.target.slice(-3)}`);
+const maskTarget = (p) => p.target.replace(/^(.{2}).*(@.*)$/, '$1•••$2');
 
 function renderOtp(req, res, error = null, status = 200) {
   const p = req.session.pendingReg;
@@ -98,7 +95,7 @@ function renderOtp(req, res, error = null, status = 200) {
     expiresIn: Math.max(0, Math.round((p.expiresAt - Date.now()) / 1000)),
     resendIn: Math.max(0, Math.round((p.sentAt + OTP_RESEND - Date.now()) / 1000)),
     triesLeft: OTP_MAX_TRIES - p.attempts, sendsLeft: OTP_MAX_SENDS - p.sends,
-    canEmail: !!p.f.email && new RegExp(`@${domain.replace(/\./g, '\\.')}$`, 'i').test(p.f.email), domain,
+    domain,
   });
 }
 
@@ -141,22 +138,49 @@ router.post('/dang-ky/xac-nhan', (req, res) => {
   );
   delete req.session.pendingReg;
   req.session.user = { role: 'student', id: Number(studentId), name: f.full_name.toUpperCase(), mssv: f.mssv };
-  req.flash('success', `Đã xác nhận ${p.channel === 'email' ? 'email' : 'số điện thoại'} và gửi hồ sơ. Hồ sơ đang chờ Bộ phận quản lý nhà xe duyệt.`);
+  req.flash('success', `Đã xác nhận email và gửi hồ sơ. Hồ sơ đang chờ Bộ phận quản lý nhà xe duyệt.`);
   res.redirect('/sinh-vien');
 });
 
-// Gửi lại mã (có thể đổi kênh SMS / email)
+// ---------- Liên hệ ----------
+router.get('/lien-he', (req, res) => {
+  const me = req.session.user && req.session.user.role === 'student'
+    ? one('SELECT full_name, mssv, email, phone FROM students WHERE id=?', req.session.user.id) : null;
+  res.render('public/contact', { title: 'Liên hệ', form: me || {}, errors: {}, sent: req.query.da_gui === '1', TOPICS: CONTACT_TOPICS });
+});
+
+router.post('/lien-he', (req, res) => {
+  const f = Object.fromEntries(Object.entries(req.body).map(([k, v]) => [k, String(v || '').trim()]));
+  if (f.website) return res.redirect('/lien-he?da_gui=1');   // ô bẫy chống máy gửi tự động: người thật không thấy ô này
+  const errors = {};
+  if (f.full_name.length < 4) errors.full_name = 'Nhập họ và tên.';
+  if (f.mssv && !/^\d{10}$/.test(f.mssv)) errors.mssv = 'MSSV gồm 10 chữ số (có thể bỏ trống).';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) errors.email = 'Nhập email để nhà xe trả lời.';
+  if (f.phone && !/^0\d{9}$/.test(f.phone)) errors.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0.';
+  if (!CONTACT_TOPICS.includes(f.topic)) errors.topic = 'Chọn chủ đề.';
+  if (f.message.length < 10) errors.message = 'Nội dung tối thiểu 10 ký tự.';
+  if (f.message.length > 2000) errors.message = 'Nội dung tối đa 2000 ký tự.';
+  // Giới hạn 3 tin trong 10 phút cho mỗi trình duyệt
+  const recent = (req.session.contactTimes || []).filter((t) => Date.now() - t < 10 * 60 * 1000);
+  if (recent.length >= 3) errors.message = 'Bạn đã gửi 3 tin trong 10 phút. Vui lòng chờ một lúc rồi gửi tiếp.';
+  if (Object.keys(errors).length) {
+    return res.status(400).render('public/contact', { title: 'Liên hệ', form: f, errors, sent: false, TOPICS: CONTACT_TOPICS });
+  }
+  run(`INSERT INTO contact_messages(full_name, mssv, email, phone, topic, message, created_at) VALUES (?,?,?,?,?,?,?)`,
+    f.full_name, f.mssv || null, f.email, f.phone || null, f.topic, f.message, nowStr());
+  req.session.contactTimes = [...recent, Date.now()];
+  res.redirect('/lien-he?da_gui=1');
+});
+
+// Gửi lại mã về email nhà trường
 router.post('/dang-ky/gui-lai', (req, res) => {
   const p = req.session.pendingReg;
   if (!p) return res.redirect('/dang-ky');
-  const domain = getSettings().school_email_domain;
-  const want = req.body.channel === 'email' && p.f.email && new RegExp(`@${domain.replace(/\./g, '\\.')}$`, 'i').test(p.f.email) ? 'email' : (req.body.channel === 'sms' ? 'sms' : p.channel);
-  const switching = want !== p.channel;
   if (p.sends >= OTP_MAX_SENDS) req.flash('danger', 'Đã gửi mã quá 5 lần. Vui lòng điền lại phiếu đăng ký.');
-  else if (!switching && Date.now() - p.sentAt < OTP_RESEND) req.flash('warning', 'Vui lòng chờ hết 60 giây rồi gửi lại mã.');
+  else if (Date.now() - p.sentAt < OTP_RESEND) req.flash('warning', 'Vui lòng chờ hết 60 giây rồi gửi lại mã.');
   else {
-    sendOtp(p, want);
-    req.flash('success', `Đã gửi mã mới qua ${want === 'email' ? 'email' : 'SMS'}.`);
+    sendOtp(p);
+    req.flash('success', 'Đã gửi mã mới về email nhà trường.');
   }
   res.redirect('/dang-ky/xac-nhan');
 });

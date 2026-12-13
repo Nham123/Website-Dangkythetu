@@ -6,7 +6,7 @@
 <% const P = pass; const id = (n) => P.live ? `data-live="${n}"` : ''; %>
 <% if (P.kind === 'student') { %><%- include('scard', { pass: P }) %><% } else { %>
 <div class="pass <%= P.extra || '' %>">
-  <span class="pass-edge"></span><img class="pass-wm" src="<%= logo %>" alt="">
+  <img class="pass-wm" src="<%= logo %>" alt="">
   <div class="pass-in">
     <div class="pass-top">
       <img class="pass-logo" src="<%= logo %>" alt="">

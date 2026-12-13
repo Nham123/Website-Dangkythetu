@@ -52,6 +52,7 @@ app.use((req, res, next) => {
   res.locals.path = req.originalUrl.split('?')[0];
   res.locals.logo = LOGO();
   res.locals.project = PROJECT;
+  res.locals.baseUrl = `${req.protocol}://${req.get('host')}`;
   res.locals.area = 'public';
   // Số đếm hiển thị trên sidebar khu nhân viên
   const u = req.session.user;
@@ -59,7 +60,8 @@ app.use((req, res, next) => {
     res.locals.navCounts = one(`SELECT
       (SELECT COUNT(*) FROM registrations WHERE status IN ('pending','approved')) AS waiting,
       (SELECT COUNT(*) FROM incidents WHERE status='open') AS openIncidents,
-      (SELECT COUNT(*) FROM parking_sessions WHERE time_out IS NULL) AS inLot`);
+      (SELECT COUNT(*) FROM parking_sessions WHERE time_out IS NULL) AS inLot,
+      (SELECT COUNT(*) FROM contact_messages WHERE status='new') AS newContacts`);
   }
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;

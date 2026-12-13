@@ -119,15 +119,12 @@
 
 /* Đăng ký: chọn kênh nhận OTP */
 .otp-pick { margin-bottom: 1.1rem; }
+.otp-note { display: flex; gap: .8rem; align-items: flex-start; padding: .85rem 1rem; border-radius: .9rem; background: #f2f8fe; border: 1px solid #d3e5f8; }
+.otp-note > i { font-size: 1.4rem; color: var(--ued-blue); line-height: 1; margin-top: .1rem; }
+.otp-note b { display: block; color: #0f2747; font-size: .93rem; }
+.otp-note span { font-size: .84rem; color: #5b6b7f; }
 .otp-pick .form-label { font-weight: 600; font-size: .9rem; color: #334155; margin-bottom: .5rem; }
-.otp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.otp-opt { display: flex; gap: .7rem; align-items: center; padding: .75rem .9rem; border: 1.5px solid #dbe3ec; border-radius: .8rem; cursor: pointer; background: #fff; transition: border-color .15s, background .15s; margin: 0; }
-.otp-opt > i { font-size: 1.4rem; color: #94a3b8; }
-.otp-opt b { display: block; font-size: .92rem; color: #0f2747; } .otp-opt span { font-size: .78rem; color: #6b7a8c; }
-.btn-check:checked + .otp-opt { border-color: var(--ued-blue); background: #f2f8fe; box-shadow: 0 0 0 .2rem rgba(30,115,190,.1); }
-.btn-check:checked + .otp-opt > i { color: var(--ued-blue); }
 .opt.need { color: #b45309; }
-@media (max-width: 575.98px) { .otp-opts { grid-template-columns: 1fr; } }
 
 /* Trang nhập OTP */
 .otp-card { background: #fff; border: 1px solid #e6ebf2; border-radius: 1.2rem; box-shadow: 0 12px 40px rgba(5,40,90,.12); padding: 2rem 2.2rem; text-align: center; height: 100%; display: flex; flex-direction: column; align-items: center; }
@@ -206,3 +203,12 @@
 .ck-art.stu .w { position: absolute; right: 3px; top: 1px; font-size: .7rem; transform: rotate(90deg); color: #1f3a8a; }
 .ck-art.rfid { background: #054fa8; color: #fff; }
 .ck-pick .hint { margin-top: .55rem; }
+
+/* Trang đăng nhập: ảnh cổng ở đầu cột giới thiệu */
+.auth-side.has-photo { padding-top: 0; }
+.auth-photo { display: block; width: calc(100% + 4.4rem); max-width: none; height: 210px; object-fit: cover; margin: 0 -2.2rem; }
+.auth-side.has-photo .auth-logo { position: relative; z-index: 1; margin-top: -34px; }
+.auth-side.has-photo > *:not(.auth-photo) { position: relative; z-index: 1; }
+@media (max-width: 767.98px) {
+  .auth-photo { height: 150px; width: calc(100% + 2.8rem); margin: 0 -1.4rem; }
+}

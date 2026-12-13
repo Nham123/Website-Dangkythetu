@@ -1,0 +1,83 @@
+<%- include('../partials/top') %>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Tin liên hệ</h1>
+      <div class="panel-sub">Câu hỏi sinh viên gửi từ trang <a href="/lien-he" target="_blank">Liên hệ</a>. Trả lời qua email của người gửi rồi đánh dấu đã xử lý.</div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [
+      ['envelope-paper', 'ic-blue', counts.all, 'Tổng tin', 'all'],
+      ['envelope-exclamation', counts.new ? 'ic-amber' : 'ic-green', counts.new, 'Chưa xử lý', 'new'],
+      ['envelope-check', 'ic-green', counts.done, 'Đã xử lý', 'done'],
+    ].forEach(k => { %>
+      <div class="col-sm-4"><a href="?status=<%= k[4] %>" class="text-decoration-none d-block h-100">
+        <div class="card kpi-card <%= status === k[4] ? 'selected' : '' %>"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+          <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div>
+      </a></div>
+    <% }) %>
+  </div>
+
+  <div class="card">
+    <div class="card-header toolbar">
+      <div class="seg-tabs">
+        <% [['all', 'Tất cả'], ['new', 'Chưa xử lý'], ['done', 'Đã xử lý']].forEach(([k, l]) => { %>
+          <a href="?status=<%= k %>" class="<%= status === k ? 'active' : '' %>"><%= l %><% if (counts[k]) { %><span class="cnt"><%= counts[k] %></span><% } %></a>
+        <% }) %>
+      </div>
+      <div class="search-box"><i class="bi bi-search"></i><input id="ctFilter" placeholder="Lọc theo tên, MSSV, email, nội dung"></div>
+    </div>
+    <div class="ct-list" id="ctRows">
+      <% if (!rows.length) { %>
+        <div class="text-center text-secondary py-5"><i class="bi bi-inbox fs-3 d-block mb-1"></i>Chưa có tin liên hệ<%= status === 'new' ? ' cần xử lý' : '' %>.</div>
+      <% } %>
+      <% rows.forEach((c) => { %>
+        <div class="ct-item <%= c.status %>" data-q="<%= [c.full_name, c.mssv, c.email, c.topic, c.message].join(' ').toLowerCase() %>">
+          <div class="ct-top">
+            <span class="ct-av"><%= c.full_name.trim().split(/\s+/).pop().charAt(0).toUpperCase() %></span>
+            <div class="ct-who">
+              <b><%= c.full_name %></b>
+              <span><%= c.mssv ? 'MSSV ' + c.mssv + ' · ' : '' %><a href="mailto:<%= c.email %>?subject=<%= encodeURIComponent('Nhà xe ĐHSP trả lời: ' + c.topic) %>"><%= c.email %></a><%= c.phone ? ' · ' + c.phone : '' %></span>
+            </div>
+            <span class="ct-topic-tag"><%= c.topic %></span>
+            <span class="badge <%= c.status === 'new' ? 'text-bg-warning' : 'text-bg-success' %>"><%= c.status === 'new' ? 'Chưa xử lý' : 'Đã xử lý' %></span>
+            <span class="ct-time"><%= u.fmtDateTime(c.created_at) %></span>
+          </div>
+          <div class="ct-msg"><%= c.message %></div>
+          <% if (c.status === 'done') { %>
+            <div class="ct-done-note"><i class="bi bi-check2-circle"></i> <b><%= c.staff_name || 'Nhân viên' %></b> xử lý lúc <%= u.fmtDateTime(c.handled_at) %><%= c.reply_note ? ': ' + c.reply_note : '' %></div>
+          <% } %>
+          <div class="ct-actions">
+            <% if (c.status === 'new') { %>
+              <form method="post" action="/quan-tri/lien-he/<%= c.id %>/xu-ly" class="ct-handle">
+                <input type="hidden" name="back" value="<%= status %>">
+                <input name="reply_note" class="form-control form-control-sm" placeholder="Ghi chú cách xử lý (VD: đã trả lời qua email, hẹn ra nhà xe)" maxlength="1000">
+                <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check2"></i> Đã xử lý</button>
+              </form>
+              <a class="btn btn-sm btn-outline-primary text-nowrap" href="mailto:<%= c.email %>?subject=<%= encodeURIComponent('Nhà xe ĐHSP trả lời: ' + c.topic) %>"><i class="bi bi-reply"></i> Trả lời email</a>
+            <% } else { %>
+              <form method="post" action="/quan-tri/lien-he/<%= c.id %>/xu-ly"><input type="hidden" name="done" value="0"><input type="hidden" name="back" value="<%= status %>">
+                <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Chuyển về chưa xử lý</button></form>
+            <% } %>
+            <form method="post" action="/quan-tri/lien-he/<%= c.id %>/xoa" onsubmit="return confirm('Xoá tin liên hệ này? Không khôi phục được.')">
+              <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i> Xoá</button></form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <div class="card-footer bg-white small text-secondary"><span id="ctCount"><%= rows.length %></span> tin</div>
+  </div>
+</div>
+<script>
+  // Lọc nhanh trong danh sách, không cần tải lại trang
+  const fi = document.getElementById('ctFilter');
+  fi.addEventListener('input', () => {
+    const q = fi.value.trim().toLowerCase();
+    let n = 0;
+    document.querySelectorAll('.ct-item').forEach((el) => { const ok = !q || el.dataset.q.includes(q); el.hidden = !ok; if (ok) n += 1; });
+    document.getElementById('ctCount').textContent = n;
+  });
+</script>
+<%- include('../partials/bottom') %>

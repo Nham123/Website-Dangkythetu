@@ -71,7 +71,7 @@ Laptop và điện thoại dùng chung một Wi-Fi (hoặc phát Wi-Fi từ đi�
 
 ## 4. Kịch bản demo khi thuyết trình (khoảng 5 phút)
 
-1. **Sinh viên đăng ký** trên điện thoại: vào `/dang-ky`, điền phiếu, chọn nhận mã qua SMS hoặc email nhà trường. Trang xác nhận hiện khung **mô phỏng tin nhắn / hộp thư** có mã 6 số (bấm vào mã để điền); nhập đúng thì hồ sơ chuyển sang "Chờ duyệt".
+1. **Sinh viên đăng ký** trên điện thoại: vào `/dang-ky`, điền phiếu, nhập email nhà trường để nhận mã. Trang xác nhận hiện khung **mô phỏng tin nhắn / hộp thư** có mã 6 số (bấm vào mã để điền); nhập đúng thì hồ sơ chuyển sang "Chờ duyệt".
 2. **Quản lý duyệt**: `/quan-tri` → Hồ sơ cần xử lý → *Duyệt hồ sơ*.
 3. **Cấp thẻ**: trong hồ sơ, đặt con trỏ vào ô *Mã thẻ*, quẹt thẻ mới lên đầu đọc USB, tích *Đã thu đủ tiền*, bấm *Cấp thẻ & kích hoạt vé*.
 4. **Gửi xe**: mở `/bao-ve` (màn hình cổng), chọn *CỔNG VÀO*, quẹt thẻ: màn hình XANH "MỜI VÀO".
@@ -121,6 +121,26 @@ Muốn có 2 cổng (vào/ra) thì dùng 2 bộ ESP32 + RC522, một bộ `GATE 
 
 Website đang dùng biểu tượng tạm. Muốn dùng logo của trường cho bài thuyết trình, lưu ảnh vào `public/img/logo-ued.png`, website tự nhận (không cần khởi động lại).
 
+### Ảnh minh hoạ
+
+Ảnh cổng "Cổng sinh viên" trong `public/img/anh/` do nhóm tạo bằng AI (prompt trong `docs/prompt-banner-trang.md`), dùng để mô phỏng hệ thống khi đi vào hoạt động; trên website đều ghi "Ảnh minh hoạ".
+
+| Ảnh | Dùng ở |
+|---|---|
+| `banner-1` … `banner-4` | Banner trượt trang chủ (tự chuyển sau 6 giây) |
+| `phan-luong` | Trang chủ – Phân luồng gửi xe; đầu trang Tra cứu |
+| `gio-cao-diem`, `bao-ve`, `quet-the-loi-vao`, `cong-buoi-chieu` | Trang chủ – Một ngày ở Cổng sinh viên; ảnh 4 bước quy trình |
+| `quet-the-hai-lan` | Trang đăng nhập sinh viên |
+| `bao-ve` | Trang đăng nhập nhân viên |
+| `og-share` | Ảnh hiện khi chia sẻ link lên Facebook, Zalo |
+
+Thay ảnh: giữ đúng tên file (JPEG), nên nén dưới 350 KB.
+
+### Trang Liên hệ
+
+`/lien-he`: thông tin nhà xe (nơi làm việc, giờ, điện thoại, email, bản đồ) và form gửi câu hỏi (chủ đề, nội dung, email nhận trả lời). Có ô bẫy chống máy gửi tự động và giới hạn 3 tin / 10 phút mỗi trình duyệt.
+Quản lý xem và xử lý ở **Quản trị → Tin liên hệ** (số tin mới hiện trên menu); sửa điện thoại, email, giờ làm việc ở **Cài đặt → Thông tin liên hệ** (để trống thì trang ghi "Đang cập nhật").
+
 ## 8. Cấu trúc thư mục
 
 ```
@@ -150,7 +170,7 @@ data/nhaxe.db             File CSDL (tự tạo khi chạy)
 ## 10. Giới hạn của nguyên mẫu
 
 - Thanh toán là mô phỏng (nhân viên xác nhận đã thu).
-- Mã OTP là mô phỏng: không gửi SMS / email thật. Mã hiện trong khung mô phỏng trên trang và in ra cửa sổ chạy máy chủ (dòng `[OTP mô phỏng]`). Mã hiệu lực 5 phút, sai quá 5 lần phải lấy mã mới, chờ 60 giây mới gửi lại. Tên miền email nhà trường lấy từ cài đặt `school_email_domain` (mặc định `ued.udn.vn`).
+- Mã OTP chỉ gửi về email nhà trường (không còn gửi SMS) và là mô phỏng: không gửi email thật. Mã hiện trong khung mô phỏng trên trang và in ra cửa sổ chạy máy chủ (dòng `[OTP mô phỏng]`). Mã hiệu lực 5 phút, sai quá 5 lần phải lấy mã mới, chờ 60 giây mới gửi lại. Tên miền email nhà trường lấy từ cài đặt `school_email_domain` (mặc định `ued.udn.vn`).
 - Khoá tài khoản sinh viên chỉ chặn đăng nhập website; muốn chặn quẹt thẻ thì khoá thẻ trong hồ sơ.
 - Phiên đăng nhập lưu trong bộ nhớ: khởi động lại máy chủ thì phải đăng nhập lại.
 - Chưa có chống tấn công CSRF và HTTPS. Đủ cho demo trong mạng nội bộ; muốn dùng thật cần bổ sung.

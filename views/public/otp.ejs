@@ -1,17 +1,16 @@
 <%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
 <%
   const f = p.f;
-  const isEmail = p.channel === 'email';
   const sentTime = new Date(p.sentAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 %>
-<section class="reg-hero slim">
+<section class="reg-hero slim photo" style="--photo:url(/img/anh/banner-3.jpg)">
   <div class="container">
     <nav class="reg-crumb"><a href="/">Trang chủ</a><i class="bi bi-chevron-right"></i><a href="/dang-ky/sua">Đăng ký vé tháng</a><i class="bi bi-chevron-right"></i><span>Xác nhận OTP</span></nav>
     <div class="row align-items-end g-3">
       <div class="col-lg-6">
         <span class="reg-kicker"><i class="bi bi-shield-lock"></i> Bước 2 · Xác minh liên hệ</span>
         <h1>Xác nhận mã OTP</h1>
-        <p class="mb-0">Để chắc chắn số điện thoại / email là của bạn trước khi gửi hồ sơ.</p>
+        <p class="mb-0">Để chắc chắn email nhà trường là của bạn trước khi gửi hồ sơ.</p>
       </div>
       <div class="col-lg-6">
         <ol class="reg-steps">
@@ -29,9 +28,9 @@
   <div class="row g-4 otp-row">
     <div class="col-lg-7">
       <form method="post" action="/dang-ky/xac-nhan" class="otp-card" id="otpForm" autocomplete="off">
-        <div class="otp-ic"><i class="bi bi-<%= isEmail ? 'envelope-at' : 'phone' %>"></i></div>
+        <div class="otp-ic"><i class="bi bi-envelope-at"></i></div>
         <h2>Nhập mã 6 số</h2>
-        <p class="otp-sub">Mã đã gửi qua <b><%= isEmail ? 'email' : 'SMS' %></b> tới <b class="text-nowrap"><%= masked %></b></p>
+        <p class="otp-sub">Mã đã gửi qua <b>email nhà trường</b> tới <b class="text-nowrap"><%= masked %></b></p>
 
         <% if (error) { %><div class="reg-alert"><i class="bi bi-exclamation-octagon-fill"></i><div><%= error %></div></div><% } %>
 
@@ -47,11 +46,6 @@
         <div class="otp-links">
           <span>Chưa nhận được mã?</span>
           <button type="submit" form="resendForm" class="btn btn-link p-0" id="resendBtn" data-wait="<%= resendIn %>" <%= sendsLeft <= 0 ? 'disabled' : '' %>>Gửi lại mã</button>
-          <% if (isEmail) { %>
-            <span class="sep">·</span><button type="submit" form="smsForm" class="btn btn-link p-0">Nhận qua SMS</button>
-          <% } else if (canEmail) { %>
-            <span class="sep">·</span><button type="submit" form="emailForm" class="btn btn-link p-0">Nhận qua email nhà trường</button>
-          <% } %>
         </div>
         <div class="otp-foot">
           <a href="/dang-ky/sua"><i class="bi bi-pencil"></i> Sửa lại thông tin</a>
@@ -59,14 +53,11 @@
         </div>
       </form>
       <form method="post" action="/dang-ky/gui-lai" id="resendForm"></form>
-      <form method="post" action="/dang-ky/gui-lai" id="smsForm"><input type="hidden" name="channel" value="sms"></form>
-      <form method="post" action="/dang-ky/gui-lai" id="emailForm"><input type="hidden" name="channel" value="email"></form>
     </div>
 
     <div class="col-lg-5 d-flex flex-column gap-3">
       <div class="sim-box">
-        <div class="sim-label"><i class="bi bi-cpu"></i> Mô phỏng · bản demo không gửi SMS / email thật</div>
-        <% if (isEmail) { %>
+        <div class="sim-label"><i class="bi bi-cpu"></i> Mô phỏng · bản demo không gửi email thật</div>
           <div class="sim-mail" id="simMsg">
             <div class="sm-bar"><span></span><span></span><span></span><b>Hộp thư · <%= masked %></b></div>
             <div class="sm-head">
@@ -80,19 +71,6 @@
               <p class="small text-secondary mb-0">Mã có hiệu lực 5 phút. Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên nhà trường.</p>
             </div>
           </div>
-        <% } else { %>
-          <div class="sim-phone">
-            <div class="sp-notch"></div>
-            <div class="sp-time"><%= sentTime %></div>
-            <div class="sp-date"><%= new Date(p.sentAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }) %></div>
-            <div class="sp-notif" id="simMsg">
-              <div class="sp-app"><span><i class="bi bi-chat-dots-fill"></i></span><b>Tin nhắn</b><em>bây giờ</em></div>
-              <div class="sp-sender">DHSP-NhaXe</div>
-              <div class="sp-text">Ma xac nhan dang ky ve thang nha xe DHSP cua ban la <button type="button" class="sim-code inline" data-code="<%= p.otp %>" title="Bấm để điền vào ô nhập"><%= p.otp %></button>. Hieu luc 5 phut. Khong chia se ma nay cho bat ky ai.</div>
-            </div>
-            <div class="sp-to">Gửi tới <%= masked %></div>
-          </div>
-        <% } %>
         <div class="sim-hint"><i class="bi bi-hand-index"></i> Bấm vào mã để điền tự động.</div>
       </div>
 

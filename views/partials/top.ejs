@@ -5,59 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> | Nhà xe thẻ từ – ĐHSP Đà Nẵng</title>
   <link rel="icon" href="<%= logo %>">
+  <meta name="description" content="Đăng ký gửi xe vé tháng bằng thẻ từ RFID hoặc thẻ sinh viên tại Trường Đại học Sư phạm – ĐH Đà Nẵng.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<%= title %> | Nhà xe thẻ từ – ĐHSP Đà Nẵng">
+  <meta property="og:description" content="Quẹt thẻ là qua. Đăng ký vé tháng online, dùng luôn thẻ sinh viên làm thẻ gửi xe.">
+  <meta property="og:image" content="<%= typeof baseUrl !== 'undefined' ? baseUrl : '' %>/img/anh/og-share.jpg">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/css/ued.css">
+  <script>
+    // Bật hiệu ứng hiện dần khi cuộn trước khi trang vẽ ra (tránh nháy); tắt nếu người dùng chọn giảm chuyển động
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('rv-on');
+  </script>
   <% if (area !== 'public') { %><link rel="stylesheet" href="/css/admin.css"><% } %>
   <% if (typeof extraCss !== 'undefined') { [].concat(extraCss).forEach((h) => { %><link rel="stylesheet" href="<%= h %>"><% }) } %>
+  <link rel="stylesheet" href="/css/mobile.css"><%# Giao diện điện thoại: nạp sau cùng để ghi đè %>
 </head>
 <body class="<%= area !== 'public' ? 'staff' : '' %> <%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
 <% const isActive = (p, exact) => (exact ? path === p : path.startsWith(p)) ? 'active' : ''; %>
 <% if (area === 'public') { %>
-  <div class="ued-topbar py-1">
-    <div class="container d-flex justify-content-between align-items-center">
-      <span class="brand-udn">Đại học Đà Nẵng</span>
-      <div class="d-flex align-items-center">
-        <button type="button" class="team-btn" data-bs-toggle="modal" data-bs-target="#teamModal" title="Thông tin dự án và nhóm thực hiện">
-          <i class="bi bi-people-fill"></i> Nhóm 03 · Dự án</button>
-        <a class="d-none d-sm-inline" href="/tra-cuu"><i class="bi bi-search"></i> Tra cứu vé</a>
-        <a class="d-none d-sm-inline" href="/quan-tri/dang-nhap"><i class="bi bi-shield-lock"></i> Nhân viên nhà xe</a>
-      </div>
-    </div>
-  </div>
-  <header class="ued-header">
+  <header class="ued-header" id="siteHeader">
     <nav class="navbar navbar-expand-lg py-0">
-      <div class="container">
-        <a class="ued-logo py-2" href="/">
-          <img src="<%= logo %>" alt="Logo">
-          <div>
-            <div class="l1">Đại học Đà Nẵng</div>
-            <div class="l2">Trường Đại học Sư phạm</div>
-            <div class="small text-secondary" style="font-size:.72rem">Hệ thống gửi xe vé tháng bằng thẻ từ RFID</div>
-          </div>
+      <div class="container hd-row">
+        <a class="hd-brand" href="/" aria-label="Về trang chủ">
+          <img src="<%= logo %>" alt="Logo Trường Đại học Sư phạm">
+          <span class="hd-txt">
+            <small>Trường ĐH Sư phạm · ĐH Đà Nẵng</small>
+            <b>Nhà xe thẻ từ <em>RFID</em></b>
+          </span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
-        <div class="collapse navbar-collapse justify-content-end ued-nav" id="mainNav">
-          <ul class="navbar-nav">
-            <li class="nav-item"><a class="nav-link <%= isActive('/', true) %>" href="/">Trang chủ</a></li>
-            <li class="nav-item"><a class="nav-link <%= isActive('/dang-ky') %>" href="/dang-ky">Đăng ký vé tháng</a></li>
-            <li class="nav-item"><a class="nav-link <%= isActive('/tra-cuu') %>" href="/tra-cuu">Tra cứu</a></li>
-            <li class="nav-item"><a class="nav-link" href="/#huong-dan">Hướng dẫn</a></li>
+        <button class="hd-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="collapse navbar-collapse ued-nav" id="mainNav">
+          <ul class="navbar-nav hd-links">
+            <li class="nav-item"><a class="nav-link <%= isActive('/', true) %>" href="/"><i class="bi bi-house"></i>Trang chủ</a></li>
+            <li class="nav-item"><a class="nav-link <%= isActive('/tra-cuu') %>" href="/tra-cuu"><i class="bi bi-search"></i>Tra cứu vé</a></li>
+            <li class="nav-item"><a class="nav-link" href="/#huong-dan"><i class="bi bi-list-ol"></i>Hướng dẫn</a></li>
+            <li class="nav-item"><a class="nav-link <%= isActive('/lien-he') %>" href="/lien-he"><i class="bi bi-headset"></i>Liên hệ</a></li>
+          </ul>
+          <div class="hd-actions">
+            <button type="button" class="hd-team" data-bs-toggle="modal" data-bs-target="#teamModal" title="Thông tin dự án và nhóm thực hiện">
+              <i class="bi bi-people-fill"></i><span>Nhóm 03</span></button>
             <% if (user && user.role === 'student') { %>
-              <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle <%= isActive('/sinh-vien') %>" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <%= user.mssv %></a>
+              <div class="dropdown">
+                <a class="hd-login dropdown-toggle <%= isActive('/sinh-vien') %>" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i><%= user.mssv %></a>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li><a class="dropdown-item" href="/sinh-vien"><i class="bi bi-credit-card-2-front"></i> Vé tháng của tôi</a></li>
                   <li><hr class="dropdown-divider"></li>
                   <li><a class="dropdown-item" href="/dang-xuat"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a></li>
                 </ul>
-              </li>
+              </div>
             <% } else { %>
-              <li class="nav-item"><a class="nav-link <%= isActive('/dang-nhap') %>" href="/dang-nhap"><i class="bi bi-person-circle"></i> Đăng nhập</a></li>
+              <a class="hd-login <%= isActive('/dang-nhap') %>" href="/dang-nhap"><i class="bi bi-person-circle"></i>Đăng nhập</a>
             <% } %>
-          </ul>
+            <% if (user && user.role === 'student') { %>
+              <a class="btn btn-primary hd-cta" href="/sinh-vien"><i class="bi bi-credit-card-2-front"></i>Vé tháng của tôi</a>
+            <% } else { %>
+              <a class="btn btn-primary hd-cta <%= isActive('/dang-ky') %>" href="/dang-ky"><i class="bi bi-pencil-square"></i>Đăng ký vé tháng</a>
+            <% } %>
+          </div>
+          <a class="hd-staff" href="/quan-tri/dang-nhap"><i class="bi bi-shield-lock"></i> Nhân viên nhà xe đăng nhập</a>
         </div>
       </div>
     </nav>

@@ -481,3 +481,21 @@ tr.acc-locked td:first-child .fw-semibold { color: #94a3b8; text-decoration: lin
 .fm-row b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 .fm-row .fm-renew { grid-column: span 2; font-weight: 700; }
 .ic-amber { background: #fff3dc; color: #c27c00; }
+
+/* Tin liên hệ */
+.ct-list { display: flex; flex-direction: column; }
+.ct-item { padding: 1rem 1.2rem; border-top: 1px solid var(--line); }
+.ct-item:first-child { border-top: 0; }
+.ct-item.new { background: #fffcf2; }
+.ct-top { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.ct-av { width: 38px; height: 38px; border-radius: 50%; background: #e8f1fb; color: var(--ued-blue); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ct-who { min-width: 0; flex: 1; }
+.ct-who b { display: block; color: #0f2747; }
+.ct-who span { font-size: .82rem; color: #6b7a8c; }
+.ct-topic-tag { font-size: .75rem; font-weight: 600; background: #eef3f9; color: #334155; padding: .2rem .6rem; border-radius: 99px; }
+.ct-time { font-size: .8rem; color: #6b7a8c; white-space: nowrap; }
+.ct-msg { margin: .7rem 0 0 3.2rem; white-space: pre-line; font-size: .92rem; color: #1f2937; }
+.ct-done-note { margin: .6rem 0 0 3.2rem; font-size: .83rem; color: #137a36; }
+.ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0 3.2rem; }
+.ct-handle { display: flex; gap: .5rem; flex: 1; min-width: 260px; max-width: 620px; }
+@media (max-width: 575.98px) { .ct-msg, .ct-done-note, .ct-actions { margin-left: 0; } .ct-handle { min-width: 100%; } }

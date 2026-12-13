@@ -7,7 +7,7 @@
   const curType = v('vehicle_type') || 'Xe máy';
   const total = u.firstFee(settings, v('card_kind') === 'rfid' ? 'rfid' : 'student').total;
 %>
-<section class="reg-hero">
+<section class="reg-hero photo" style="--photo:url(/img/anh/banner-2.jpg)">
   <div class="container">
     <nav class="reg-crumb"><a href="/">Trang chủ</a><i class="bi bi-chevron-right"></i><span>Đăng ký vé tháng</span></nav>
     <div class="row align-items-end g-3">
@@ -81,10 +81,11 @@
               <div class="hint">Để nhà xe báo khi vé sắp hết hạn</div>
             </div>
             <div class="col-md-6">
-              <label class="form-label" for="fEmail">Email <span class="opt" id="emailOpt">không bắt buộc</span></label>
+              <label class="form-label" for="fEmail">Email nhà trường <span class="req">*</span></label>
               <div class="ic-input"><i class="bi bi-envelope"></i>
-                <input id="fEmail" name="email" value="<%= v('email') %>" type="email" class="form-control <%= inv('email') %>" placeholder="mssv@ued.udn.vn" autocomplete="email">
+                <input id="fEmail" name="email" value="<%= v('email') %>" type="email" class="form-control <%= inv('email') %>" placeholder="mssv@<%= settings.school_email_domain %>" autocomplete="email" required data-domain="<%= settings.school_email_domain %>">
                 <%- err('email') %></div>
+              <div class="hint">Mã xác nhận (OTP) gửi về email này</div>
             </div>
           </div>
         </section>
@@ -145,14 +146,8 @@
 
         <section class="reg-sec last" data-sec="4">
           <div class="otp-pick">
-            <div class="form-label">Nhận mã xác nhận (OTP) qua <span class="req">*</span></div>
-            <div class="otp-opts">
-              <input type="radio" class="btn-check" name="otp_channel" id="ocSms" value="sms" <%= v('otp_channel') !== 'email' ? 'checked' : '' %>>
-              <label class="otp-opt" for="ocSms"><i class="bi bi-phone"></i><div><b>Tin nhắn SMS</b><span>Gửi tới số điện thoại bạn nhập ở trên</span></div></label>
-              <input type="radio" class="btn-check" name="otp_channel" id="ocEmail" value="email" <%= v('otp_channel') === 'email' ? 'checked' : '' %>>
-              <label class="otp-opt" for="ocEmail"><i class="bi bi-envelope-at"></i><div><b>Email nhà trường</b><span>Địa chỉ …@<%= settings.school_email_domain %></span></div></label>
-            </div>
-            <div class="hint">Mã gồm 6 số, hiệu lực 5 phút. Hồ sơ chỉ được gửi sau khi bạn nhập đúng mã.</div>
+            <div class="otp-note"><i class="bi bi-envelope-at"></i><div><b>Xác nhận qua email nhà trường</b>
+              <span>Sau khi bấm tiếp tục, mã OTP 6 số được gửi tới email …@<%= settings.school_email_domain %> bạn nhập ở trên, hiệu lực 5 phút. Hồ sơ chỉ được gửi sau khi bạn nhập đúng mã.</span></div></div>
           </div>
           <label class="agree <%= inv('agree') ? 'bad' : '' %>" for="agree">
             <input class="form-check-input" type="checkbox" name="agree" value="1" id="agree" <%= v('agree') ? 'checked' : '' %>>
@@ -170,7 +165,7 @@
 
     <div class="col-lg-4">
       <div class="reg-side">
-        <div class="side-label">Xem trước thẻ của bạn</div>
+        <div class="side-label"><i class="bi bi-eye"></i> Xem trước thẻ của bạn</div>
         <% const pv = { live: true, vtype: curType, expLabel: 'Hiệu lực', exp: '1 tháng', expNote: 'Chờ duyệt', plateCls: 'empty' }; %>
         <div class="pv pv-student"><%- include('../partials/pass', { pass: { ...pv, kind: 'student' } }) %></div>
         <div class="pv pv-rfid"><%- include('../partials/pass', { pass: { ...pv, kind: 'rfid' } }) %></div>

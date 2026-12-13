@@ -3,13 +3,12 @@
    nên thẻ to hay nhỏ đều giữ đúng bố cục. Chỉ dùng màu đặc, không dùng gradient. */
 .pass { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1.586; border-radius: 1.1rem; overflow: hidden; isolation: isolate;
   background: #054fa8; color: #fff; text-align: left; box-shadow: 0 18px 40px rgba(5,40,90,.25), 0 2px 6px rgba(5,40,90,.18); font-family: 'Roboto', system-ui, sans-serif; user-select: none; }
-/* Hoạ tiết: hai vòng tròn mờ và dải vàng bên trái */
+/* Hoạ tiết: hai vòng tròn mờ (thẻ một nền liền, không dải màu) */
 .pass::before { content: ''; position: absolute; z-index: -1; width: 78cqw; aspect-ratio: 1; border-radius: 50%; right: -24cqw; top: -38cqw; background: rgba(255,255,255,.06); }
 .pass::after { content: ''; position: absolute; z-index: -1; width: 52cqw; aspect-ratio: 1; border-radius: 50%; right: -6cqw; top: 18cqw; border: 5cqw solid rgba(255,255,255,.045); }
-.pass-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 1.6cqw; background: var(--ued-gold, #e2d51c); }
 .pass-wm { position: absolute; z-index: -1; right: 4cqw; bottom: 14cqw; width: 30cqw; opacity: .07; filter: grayscale(1) brightness(3); }
 
-.pass-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5cqw 6cqw 0 7.2cqw; }
+.pass-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5cqw 6cqw 4.2cqw; }
 .pass-top { display: flex; align-items: center; gap: 2.6cqw; }
 .pass-logo { width: 10.5cqw; height: 10.5cqw; border-radius: 50%; background: #fff; padding: .5cqw; flex-shrink: 0; object-fit: cover; }
 .pass-org { line-height: 1.15; min-width: 0; }
@@ -31,8 +30,8 @@
 .pass-sub b { color: #fff; font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 .pass-fac { font-size: 2.7cqw; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3cqw; }
 
-/* Dải thông tin dưới đáy */
-.pass-foot { margin: auto -6cqw 0 -7.2cqw; padding: 3cqw 6cqw 3.4cqw 7.2cqw; background: #043b80; display: grid; grid-template-columns: auto 1fr auto; gap: 4cqw; align-items: end; }
+/* Thông tin dưới đáy: cùng nền với thân thẻ, chỉ ngăn bằng một vạch mảnh */
+.pass-foot { margin-top: auto; padding-top: 2.8cqw; border-top: .25cqw solid rgba(255,255,255,.16); display: grid; grid-template-columns: auto 1fr auto; gap: 4cqw; align-items: end; }
 .pass-f span { display: block; font-size: 2.2cqw; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.6); font-weight: 600; margin-bottom: .6cqw; }
 .pass-f b { display: block; font-size: 3.3cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pass-f small { display: block; font-size: 2.4cqw; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

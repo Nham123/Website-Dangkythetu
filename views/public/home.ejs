@@ -1,64 +1,237 @@
-<%- include('../partials/top') %>
-<section class="ued-hero py-5">
-  <div class="container py-lg-4">
-    <div class="row align-items-center g-4">
-      <div class="col-lg-7">
-        <span class="badge badge-gold mb-3 px-3 py-2"><i class="bi bi-broadcast"></i> Nhà xe thông minh</span>
-        <h1 class="display-6 mb-3">Gửi xe vé tháng bằng thẻ từ RFID<br>tại Trường Đại học Sư phạm</h1>
-        <p class="lead mb-4">Quẹt thẻ là qua – không phải nhận vé, trả vé hay xếp hàng giờ cao điểm. Đăng ký online, nhận thẻ tại nhà xe, theo dõi hạn vé ngay trên website.</p>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="/dang-ky" class="btn btn-warning btn-lg fw-bold px-4"><i class="bi bi-pencil-square"></i> Đăng ký ngay</a>
-          <a href="/tra-cuu" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-search"></i> Tra cứu vé</a>
+<%- include('../partials/top', { extraCss: ['/css/pass.css'] }) %>
+<% const feeStu = u.firstFee(settings, 'student'), feeRfid = u.firstFee(settings, 'rfid'); %>
+<%
+  // Banner trượt: ảnh, bên làm mờ để đặt chữ, điểm lấy nét trên điện thoại. Tiêu đề tách dòng bằng '|'
+  const slides = [
+    { img: 'banner-1', side: 'left', focus: '68%', kicker: ['broadcast', 'Nhà xe thông minh'],
+      title: 'Gửi xe vé tháng|bằng thẻ từ RFID|tại Trường ĐH Sư phạm',
+      text: 'Quẹt thẻ là qua – không nhận vé, trả vé hay xếp hàng giờ cao điểm. Đăng ký online, nhận vé tại nhà xe, theo dõi hạn vé trên website.',
+      btns: [['/dang-ky', 'pencil-square', 'Đăng ký ngay', 1], ['/tra-cuu', 'search', 'Tra cứu vé']] },
+    { img: 'banner-2', side: 'left', focus: '72%', kicker: ['upc-scan', 'Luồng 1 · Vé tháng'],
+      title: 'Quẹt thẻ là qua|không xếp hàng nhận vé',
+      text: 'Đầu đọc kiểm tra hạn vé trong tích tắc rồi mở barie. Xe vé tháng không còn chờ ghi vé giấy giờ cao điểm.',
+      btns: [['#huong-dan', 'list-ol', 'Xem quy trình', 1], ['#phan-luong', 'signpost-split', 'Phân luồng gửi xe']] },
+    { img: 'banner-3', side: 'left', focus: '72%', kicker: ['person-vcard', 'Khuyên dùng'],
+      title: 'Dùng luôn thẻ sinh viên|làm thẻ gửi xe',
+      text: 'Thẻ sinh viên có chip quẹt được ở cổng, ' + (feeStu.deposit ? 'cọc chỉ ' + u.fmtMoney(feeStu.deposit) : 'không cần cọc') + '. Hệ thống chỉ lưu mã chip, không đọc số thẻ ngân hàng.',
+      btns: [['#loai-the', 'person-vcard', 'Xem hai loại thẻ', 1], ['#phi', 'cash-coin', 'Xem mức phí']] },
+    { img: 'banner-4', side: 'right', focus: '22%', kicker: ['phone', 'Đăng ký online'],
+      title: 'Đăng ký vé tháng|chỉ trong 2 phút',
+      text: 'Điền phiếu trên điện thoại, xác nhận mã OTP, chờ duyệt rồi đến nhà xe nhận vé. Theo dõi hạn vé mọi lúc.',
+      btns: [['/dang-ky', 'pencil-square', 'Đăng ký ngay', 1], ['/dang-nhap', 'person-circle', 'Đăng nhập']] },
+  ];
+  // Dữ liệu mẫu cho hình thẻ minh hoạ (không phải người thật)
+  const sampleExp = u.fmtDate(u.addDays(u.todayStr(), 24));
+  const demoStu = { kind: 'student', name: 'Nguyễn Minh Anh', mssv: '3170123456', cls: '24SCD', fac: 'Khoa Sử – Địa – Chính trị',
+    plate: '43B1-246.80', vtype: 'Xe máy', vdesc: 'Vision trắng', exp: sampleExp, expNote: 'Còn 24 ngày', tone: 'ok', uid: '7A3F91C2', tag: 'THẺ SV' };
+  const demoRfid = { kind: 'rfid', name: 'Trần Quốc Bảo', mssv: '3160221234', cls: '23SVL', fac: 'Khoa Vật lý',
+    plate: '92H1-135.79', vtype: 'Xe máy điện', vdesc: 'Evo xanh', exp: sampleExp, expNote: 'Còn 24 ngày', tone: 'ok', uid: 'E4A1B07D', tag: 'RFID' };
+  // Các phần trên thẻ: [tiêu đề, giải thích, phần tử trên thẻ từ, phần tử trên thẻ SV]
+  const parts = [
+    ['Tên trường và logo', 'Thẻ chỉ dùng cho nhà xe Trường Đại học Sư phạm – ĐH Đà Nẵng.', '.pass-org', '.sc-org'],
+    ['Chip RFID không tiếp xúc', 'Mỗi thẻ có một mã chip riêng. Đầu đọc ở cổng đọc mã này khi bạn quẹt, không cần chạm mạnh.', '.pass-chip', '.sc-chip'],
+    ['Chủ thẻ', 'Họ tên, MSSV, lớp và khoa – nhân viên đối chiếu với thẻ sinh viên khi nhận vé.', '.pass-name', '.sc-name'],
+    ['Biển số xe', 'Mỗi vé gắn với một biển số. Khi lấy xe ra, bảo vệ so biển số trên màn hình với xe.', '.pass-plate', '.sc-plate'],
+    ['Hạn vé', 'Còn hạn thì barie mở. Sắp hết hạn, cổng và website đều nhắc gia hạn.', '.pass-exp b', '.sc-info .sc-row:last-child b'],
+    ['Mã thẻ (UID)', 'Hệ thống chỉ lưu mã này để nhận ra thẻ, không lưu số thẻ ngân hàng hay thông tin khác trên chip.', '.pass-uid', '.sc-uid'],
+  ];
+%>
+<section id="heroSlider" class="carousel slide carousel-fade hero-slider" data-bs-ride="carousel" data-bs-interval="4500" data-bs-pause="false" aria-label="Giới thiệu nhà xe thẻ từ" style="--iv:4500ms">
+  <div class="carousel-indicators">
+    <% slides.forEach((s, i) => { %><button type="button" data-bs-target="#heroSlider" data-bs-slide-to="<%= i %>" <%- i ? '' : 'class="active" aria-current="true"' %> aria-label="Ảnh <%= i + 1 %>"></button><% }) %>
+  </div>
+  <div class="carousel-inner">
+    <% slides.forEach((s, i) => { %>
+      <div class="carousel-item <%= i ? '' : 'active is-in' %>">
+        <img src="/img/anh/<%= s.img %>.jpg" class="hs-img" alt="" style="--focus:<%= s.focus %>" <%- i ? 'loading="lazy"' : 'fetchpriority="high"' %>>
+        <div class="hs-shade <%= s.side %>"></div>
+        <div class="container hs-wrap <%= s.side %>">
+          <div class="hs-copy">
+            <span class="hs-kicker"><i class="bi bi-<%= s.kicker[0] %>"></i> <%= s.kicker[1] %></span>
+            <<%= i ? 'h2' : 'h1' %> class="hs-title"><% s.title.split('|').forEach((ln, k) => { %><span class="ln"><span style="--k:<%= k %>"><%= ln %></span></span><% }) %></<%= i ? 'h2' : 'h1' %>>
+            <p class="hs-text"><%= s.text %></p>
+            <div class="hs-btns">
+              <% s.btns.forEach((b) => { %><a href="<%= b[0] %>" class="btn btn-lg <%= b[3] ? 'btn-warning fw-bold' : 'btn-ghost' %> px-4"><i class="bi bi-<%= b[1] %>"></i> <%= b[2] %></a><% }) %>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="col-lg-5">
-        <div class="hero-card p-4">
-          <div class="text-uppercase fw-bold mb-3 small" style="letter-spacing:.08em">Phân luồng gửi xe</div>
-          <div class="d-flex gap-3 mb-3">
-            <div class="fs-2"><i class="bi bi-credit-card-2-front"></i></div>
-            <div><div class="fw-bold">Luồng 1 – Thẻ từ (vé tháng)</div><div class="small opacity-75">Sinh viên ĐHSP đăng ký vé tháng. Quẹt thẻ, hệ thống kiểm tra hạn vé và mở cổng.</div></div>
-          </div>
-          <div class="d-flex gap-3">
-            <div class="fs-2"><i class="bi bi-ticket-perforated"></i></div>
-            <div><div class="fw-bold">Luồng 2 – Vé giấy (theo lượt)</div><div class="small opacity-75">Sinh viên trường khác và người không đăng ký vé tháng gửi xe như hiện nay.</div></div>
-          </div>
+    <% }) %>
+  </div>
+  <button class="carousel-control-prev" type="button" data-bs-target="#heroSlider" data-bs-slide="prev"><span class="hs-arrow"><i class="bi bi-chevron-left"></i></span><span class="visually-hidden">Ảnh trước</span></button>
+  <button class="carousel-control-next" type="button" data-bs-target="#heroSlider" data-bs-slide="next"><span class="hs-arrow"><i class="bi bi-chevron-right"></i></span><span class="visually-hidden">Ảnh sau</span></button>
+  <span class="hs-note"><i class="bi bi-image"></i> Ảnh minh hoạ</span>
+</section>
+
+<section class="hl-strip">
+  <div class="container">
+    <div class="hl-grid">
+      <% [
+        ['upc-scan', 'Quẹt là qua', 'Barie tự mở khi vé còn hạn'],
+        ['person-vcard', 'Dùng thẻ sinh viên', feeStu.deposit ? 'Cọc ' + u.fmtMoney(feeStu.deposit) : 'Không cần cọc thẻ'],
+        ['calendar-check', 'Theo dõi hạn vé', 'Xem hạn và gia hạn trên website'],
+        ['shield-check', 'Đối chiếu biển số', 'Bảo vệ thấy thẻ và biển số khi quẹt'],
+      ].forEach((h, i) => { %>
+        <div class="hl-item" data-rv style="--d:<%= i * 0.08 %>s"><span class="hl-ic"><i class="bi bi-<%= h[0] %>"></i></span><div><b><%= h[1] %></b><span><%= h[2] %></span></div></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 kinds-sec" id="loai-the">
+  <div class="container py-lg-3">
+    <div class="sec-head" data-rv>
+      <span class="sec-kicker">Hai loại thẻ gửi xe</span>
+      <h2 class="sec-title">Chọn thẻ phù hợp với bạn</h2>
+      <p class="sec-sub">Cả hai loại đều quẹt ở cùng một đầu đọc, cùng giá vé tháng. Khác nhau ở chỗ có phải nhận thêm thẻ và đóng cọc hay không.</p>
+    </div>
+    <div class="row g-4 mt-1">
+      <% [
+        { d: demoStu, rec: true, ic: 'person-vcard', h: 'Thẻ sinh viên', sub: 'Dùng luôn thẻ sinh viên có chip không tiếp xúc làm thẻ gửi xe.',
+          feats: [['bag-x', 'Không phải mang thêm thẻ nào'], ['cash-coin', feeStu.deposit ? 'Cọc ' + u.fmtMoney(feeStu.deposit) + ', hoàn lại khi kết thúc vé' : 'Không đóng tiền cọc'],
+                  ['arrow-repeat', 'Nhân viên quẹt 2 lần để liên kết thẻ'], ['shield-lock', 'Chỉ lưu mã chip, không đọc số thẻ ngân hàng']],
+          total: feeStu.total, href: '/dang-ky', cta: 'Đăng ký với thẻ SV' },
+        { d: demoRfid, ic: 'credit-card-2-front', h: 'Thẻ từ nhà xe', sub: 'Thẻ RFID riêng do nhà xe cấp, cho bạn có thẻ SV không có chip hoặc chip bị lỗi.',
+          feats: [['cash-stack', 'Cọc ' + u.fmtMoney(feeRfid.deposit) + ', hoàn lại khi trả thẻ'], ['lightning-charge', 'Nhận thẻ ngay tại nhà xe'],
+                  ['lock', 'Mất thẻ: báo khoá trên website, cấp thẻ mới'], ['arrow-left-right', 'Có thể đổi sang thẻ SV sau này']],
+          total: feeRfid.total, href: '/dang-ky?the=rfid', cta: 'Đăng ký thẻ từ' },
+      ].forEach((k, i) => { %>
+        <div class="col-lg-6" data-rv style="--d:<%= i * 0.15 %>s">
+          <article class="kind-card <%= k.rec ? 'rec' : '' %>">
+            <div class="kind-visual"><div class="kind-float" style="--fd:<%= i * 1.4 %>s"><%- include('../partials/pass', { pass: k.d }) %></div></div>
+            <div class="kind-body">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="kind-ic"><i class="bi bi-<%= k.ic %>"></i></span>
+                <h3 class="kind-h"><%= k.h %></h3>
+                <% if (k.rec) { %><span class="kind-rec">Khuyên dùng</span><% } %>
+              </div>
+              <p class="kind-sub"><%= k.sub %></p>
+              <ul class="kind-feats"><% k.feats.forEach((f) => { %><li><i class="bi bi-<%= f[0] %>"></i><%= f[1] %></li><% }) %></ul>
+              <div class="kind-foot">
+                <div><span>Đóng khi nhận vé</span><b><%= u.fmtMoney(k.total) %></b></div>
+                <a href="<%= k.href %>" class="btn <%= k.rec ? 'btn-primary' : 'btn-outline-primary' %> fw-semibold px-3"><%= k.cta %> <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </div>
+          </article>
         </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="anat-sec py-5" id="tren-the">
+  <div class="container py-lg-4">
+    <div class="row g-4 g-lg-5 align-items-center">
+      <div class="col-lg-6" data-rv="left">
+        <span class="sec-kicker light">Tìm hiểu thẻ</span>
+        <h2 class="sec-title text-white">Trên thẻ có gì?</h2>
+        <div class="anat-tabs" role="tablist">
+          <button type="button" class="on" data-kind="rfid"><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</button>
+          <button type="button" data-kind="student"><i class="bi bi-person-vcard"></i> Thẻ sinh viên</button>
+        </div>
+        <div class="anat-stage">
+          <div class="anat-card" data-kind="rfid"><%- include('../partials/pass', { pass: demoRfid }) %></div>
+          <div class="anat-card" data-kind="student" hidden><%- include('../partials/pass', { pass: demoStu }) %></div>
+          <% parts.forEach((p, i) => { %><button type="button" class="anat-pin" data-i="<%= i %>" data-rfid="<%= p[2] %>" data-student="<%= p[3] %>" aria-label="<%= p[0] %>"><%= i + 1 %></button><% }) %>
+        </div>
+      </div>
+      <div class="col-lg-6" data-rv="right">
+        <ol class="anat-list">
+          <% parts.forEach((p, i) => { %>
+            <li data-i="<%= i %>"><span class="al-no"><%= i + 1 %></span><div><b><%= p[0] %></b><span><%= p[1] %></span></div></li>
+          <% }) %>
+        </ol>
       </div>
     </div>
   </div>
 </section>
 
-<section class="container py-5" id="huong-dan">
-  <h2 class="ued-title center h4">Quy trình đăng ký và sử dụng</h2>
+<section class="bg-white py-5" id="huong-dan"><div class="container">
+  <div class="sec-head" data-rv>
+    <span class="sec-kicker">Quy trình</span>
+    <h2 class="sec-title">Bốn bước để có vé tháng</h2>
+  </div>
   <div class="row g-4 mt-1">
-    <% const feeStu = u.firstFee(settings, 'student'), feeRfid = u.firstFee(settings, 'rfid'); %>
+    <% const stepImg = ['banner-4', 'bao-ve', 'quet-the-hai-lan', 'quet-the-loi-vao'], stepPos = [['18% 50%', 1], ['50% 62%', 1.15], ['50% 82%', 1.9], ['84% 76%', 1.9]]; %>
     <% const steps = [
-      ['pencil-square', 'Đăng ký online', 'Điền họ tên, lớp, MSSV, khoa và biển số xe trên website.'],
+      ['pencil-square', 'Đăng ký online', 'Điền họ tên, lớp, MSSV, khoa, biển số và chọn loại thẻ trên website.'],
       ['clipboard-check', 'Chờ duyệt', 'Bộ phận quản lý nhà xe kiểm tra thông tin và duyệt hồ sơ.'],
       ['credit-card-2-front', 'Nhận vé tại nhà xe', 'Mang thẻ sinh viên đến nhà xe đối chiếu. Dùng thẻ SV đóng ' + u.fmtMoney(feeStu.total) + ', nhận thẻ từ riêng đóng ' + u.fmtMoney(feeRfid.total) + '.'],
       ['upc-scan', 'Quẹt thẻ ra vào', 'Đi Luồng 1, quẹt thẻ tại đầu đọc. Hết hạn thì gia hạn ' + u.fmtMoney(settings.monthly_fee) + '/tháng.'],
     ]; %>
     <% steps.forEach((s, i) => { %>
-      <div class="col-md-6 col-lg-3">
-        <div class="card h-100 p-3">
-          <div class="d-flex align-items-center gap-3 mb-2">
-            <span class="step-num"><%= i + 1 %></span>
-            <i class="bi bi-<%= s[0] %> fs-3 text-ued"></i>
+      <div class="col-6 col-lg-3" data-rv style="--d:<%= i * 0.1 %>s">
+        <div class="step-card h-100">
+          <div class="step-photo"><div class="sp-crop"><img src="/img/anh/<%= stepImg[i] %>.jpg" alt="" loading="lazy" style="object-position:<%= stepPos[i][0] %>; transform-origin:<%= stepPos[i][0] %>; transform:scale(<%= stepPos[i][1] %>)"></div><span class="step-num"><%= i + 1 %></span></div>
+          <div class="p-3">
+            <h3 class="h6 fw-bold text-ued-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-<%= s[0] %> text-ued"></i> <%= s[1] %></h3>
+            <p class="small mb-0 text-secondary"><%= s[2] %></p>
           </div>
-          <h3 class="h6 fw-bold text-ued-dark text-uppercase"><%= s[1] %></h3>
-          <p class="small mb-0 text-secondary"><%= s[2] %></p>
         </div>
       </div>
     <% }) %>
+  </div>
+</div></section>
+
+<section class="container py-5" id="phan-luong">
+  <div class="row g-4 g-lg-5 align-items-center">
+    <div class="col-lg-6" data-rv="left">
+      <figure class="photo-frame mb-0">
+        <img src="/img/anh/phan-luong.jpg" alt="Cổng sinh viên với lối ra, lối vào và bàn bảo vệ ở giữa" loading="lazy">
+        <figcaption><i class="bi bi-geo-alt-fill"></i> Cổng sinh viên · Ảnh minh hoạ</figcaption>
+      </figure>
+    </div>
+    <div class="col-lg-6" data-rv="right">
+      <span class="sec-kicker">Phân luồng</span>
+      <h2 class="sec-title">Hai luồng gửi xe riêng biệt</h2>
+      <p class="text-secondary">Sinh viên có vé tháng đi luồng riêng, không phải chờ cùng người gửi theo lượt.</p>
+      <div class="lane-card l1">
+        <span class="lane-no">1</span>
+        <div><b>Luồng thẻ từ – vé tháng</b><p>Sinh viên ĐHSP đã đăng ký vé tháng. Quẹt thẻ sinh viên hoặc thẻ từ nhà xe, hệ thống kiểm tra hạn vé và mở barie.</p></div>
+        <i class="bi bi-credit-card-2-front"></i>
+      </div>
+      <div class="lane-card l2">
+        <span class="lane-no">2</span>
+        <div><b>Luồng vé giấy – theo lượt</b><p>Sinh viên trường khác và người chưa đăng ký vé tháng gửi xe như hiện nay, nhận vé giấy tại bàn bảo vệ.</p></div>
+        <i class="bi bi-ticket-perforated"></i>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="bg-white py-5">
   <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4" data-rv>
+      <div><span class="sec-kicker">Hình ảnh</span><h2 class="sec-title mb-0">Một ngày ở Cổng sinh viên</h2></div>
+      <span class="small text-secondary"><i class="bi bi-image"></i> Ảnh minh hoạ mô phỏng hệ thống khi đi vào hoạt động</span>
+    </div>
+    <div class="bento">
+      <figure class="b-a" data-rv="zoom"><img src="/img/anh/gio-cao-diem.jpg" alt="" loading="lazy"><figcaption><b>Giờ cao điểm thông thoáng</b><span>Xe vé tháng quẹt thẻ và đi thẳng, không dồn ứ ở bàn bảo vệ.</span></figcaption></figure>
+      <figure class="b-b" data-rv="zoom" style="--d:.1s"><img src="/img/anh/bao-ve.jpg" alt="" loading="lazy"><figcaption><b>Bảo vệ nắm tình hình</b><span>Màn hình cổng hiện thẻ, biển số và kết quả ngay khi quẹt.</span></figcaption></figure>
+      <figure class="b-c" data-rv="zoom" style="--d:.2s"><img src="/img/anh/quet-the-loi-vao.jpg" alt="" loading="lazy"><figcaption><b>Quẹt ở lối vào</b><span>Đèn xanh là barie mở.</span></figcaption></figure>
+      <figure class="b-d" data-rv="zoom" style="--d:.3s"><img src="/img/anh/cong-buoi-chieu.jpg" alt="" loading="lazy"><figcaption><b>Lấy xe buổi chiều</b><span>Quẹt lại thẻ ở lối ra.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="py-5" id="phi">
+  <div class="container">
     <div class="row g-4 align-items-stretch">
-      <div class="col-lg-5">
+      <div class="col-lg-5" data-rv="left">
         <h2 class="ued-title h4">Phí gửi xe vé tháng</h2>
-        <div class="fee-box p-4">
+        <%# Điện thoại: hai thẻ phí đặt cạnh nhau thay cho bảng %>
+        <div class="fee-m d-sm-none">
+          <% [['person-vcard', 'Thẻ sinh viên', feeStu, true], ['credit-card-2-front', 'Thẻ từ nhà xe', feeRfid, false]].forEach(([ic, name, f, rec]) => { %>
+            <div class="fee-m-card <%= rec ? 'rec' : '' %>">
+              <div class="fee-m-h"><i class="bi bi-<%= ic %>"></i><b><%= name %></b><% if (rec) { %><span class="fee-rec">Khuyên dùng</span><% } %></div>
+              <div class="fee-m-row"><span>Tiền cọc</span><b><%= f.deposit ? u.fmtMoney(f.deposit) : 'Miễn' %></b></div>
+              <div class="fee-m-row"><span>Tháng đầu</span><b><%= u.fmtMoney(settings.monthly_fee) %></b></div>
+              <div class="fee-m-total"><span>Tổng lần đầu</span><b><%= u.fmtMoney(f.total) %></b></div>
+            </div>
+          <% }) %>
+          <div class="fee-m-next"><span>Các tháng tiếp theo</span><b><%= u.fmtMoney(settings.monthly_fee) %>/tháng</b><em>Cọc hoàn lại khi kết thúc vé</em></div>
+        </div>
+        <div class="fee-box p-4 d-none d-sm-block">
           <table class="table table-borderless mb-0 fee-tbl">
             <thead><tr><th></th><th class="text-end"><i class="bi bi-person-vcard"></i> Thẻ sinh viên <span class="fee-rec">Khuyên dùng</span></th><th class="text-end"><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</th></tr></thead>
             <tr><td>Tiền cọc <div class="small text-secondary">Hoàn lại khi kết thúc vé</div></td>
@@ -71,7 +244,7 @@
         </div>
         <p class="small text-secondary mt-2 mb-0"><i class="bi bi-info-circle"></i> Mức phí đề xuất trong dự án, chưa phải mức phí chính thức của Nhà trường.</p>
       </div>
-      <div class="col-lg-7">
+      <div class="col-lg-7" data-rv="right">
         <h2 class="ued-title h4">Câu hỏi thường gặp</h2>
         <div class="accordion" id="faq">
           <% const faqs = [
@@ -91,4 +264,55 @@
     </div>
   </div>
 </section>
+
+<script>
+  // Banner: chữ của slide mới chạy hiệu ứng xuất hiện; slide cũ giữ chữ cho đến khi mờ hẳn
+  (function () {
+    const el = document.getElementById('heroSlider');
+    if (!el) return;
+    el.addEventListener('slide.bs.carousel', (e) => { const t = e.relatedTarget; t.classList.remove('is-in'); void t.offsetWidth; t.classList.add('is-in'); });
+    el.addEventListener('slid.bs.carousel', () => { el.querySelectorAll('.carousel-item:not(.active)').forEach((i) => i.classList.remove('is-in')); });
+  })();
+
+  // "Trên thẻ có gì?": đặt số lên đúng phần của thẻ, bấm số hoặc dòng giải thích để làm nổi phần đó
+  (function () {
+    const stage = document.querySelector('.anat-stage');
+    if (!stage) return;
+    const pins = [...stage.querySelectorAll('.anat-pin')], items = [...document.querySelectorAll('.anat-list li')];
+    let kind = 'rfid';
+    const card = () => stage.querySelector(`.anat-card[data-kind="${kind}"]`);
+    function place() {
+      const c = card(), box = stage.getBoundingClientRect();
+      pins.forEach((p) => {
+        const t = c.querySelector(p.dataset[kind]);
+        if (!t) { p.hidden = true; return; }
+        const r = t.getBoundingClientRect();
+        p.hidden = false;
+        // Số đặt ở góc trên bên trái của phần được chỉ, không che chữ
+        p.style.left = (r.left - box.left - 13) + 'px';
+        p.style.top = (r.top - box.top - 4) + 'px';
+      });
+    }
+    function focus(i) {
+      pins.forEach((p) => p.classList.toggle('on', p.dataset.i === String(i)));
+      items.forEach((li) => li.classList.toggle('on', li.dataset.i === String(i)));
+      card().querySelectorAll('.anat-hl').forEach((x) => x.classList.remove('anat-hl'));
+      const p = pins[i], t = p && card().querySelector(p.dataset[kind]);
+      if (t) t.classList.add('anat-hl');
+    }
+    let cur = 0;
+    pins.forEach((p) => p.addEventListener('click', () => { cur = +p.dataset.i; focus(cur); }));
+    items.forEach((li) => { li.addEventListener('mouseenter', () => { cur = +li.dataset.i; focus(cur); }); li.addEventListener('click', () => { cur = +li.dataset.i; focus(cur); }); });
+    document.querySelectorAll('.anat-tabs button').forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.kind;
+      document.querySelectorAll('.anat-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      stage.querySelectorAll('.anat-card').forEach((c) => { c.hidden = c.dataset.kind !== kind; });
+      place(); focus(cur);
+    }));
+    addEventListener('resize', place);
+    addEventListener('load', place);
+    if (window.ResizeObserver) new ResizeObserver(place).observe(stage);
+    place(); focus(0);
+  })();
+</script>
 <%- include('../partials/bottom') %>

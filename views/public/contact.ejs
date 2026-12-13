@@ -1,0 +1,134 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
+<%
+  const v = (k) => form[k] || '';
+  const inv = (k) => errors[k] ? 'is-invalid' : '';
+  const err = (k) => errors[k] ? `<div class="invalid-feedback">${errors[k]}</div>` : '';
+  const pending = '<span class="ct-pending">Đang cập nhật</span>';
+  // Câu hỏi hay gặp: trả lời ngay, khỏi phải gửi form
+  const quick = [
+    ['shield-exclamation', 'Mất thẻ', 'Đăng nhập rồi bấm “Báo mất thẻ” để khoá ngay.', '/dang-nhap', 'Đăng nhập'],
+    ['calendar-check', 'Xem hạn vé', 'Tra cứu bằng MSSV và biển số, không cần đăng nhập.', '/tra-cuu', 'Tra cứu'],
+    ['pencil-square', 'Chưa có vé tháng', 'Đăng ký online, chọn dùng thẻ sinh viên hoặc thẻ từ.', '/dang-ky', 'Đăng ký'],
+  ];
+%>
+<section class="reg-hero slim photo" style="--photo:url(/img/anh/banner-1.jpg)">
+  <div class="container">
+    <nav class="reg-crumb"><a href="/">Trang chủ</a><i class="bi bi-chevron-right"></i><span>Liên hệ</span></nav>
+    <span class="reg-kicker"><i class="bi bi-headset"></i> Hỗ trợ sinh viên</span>
+    <h1>Liên hệ nhà xe</h1>
+    <p>Có thắc mắc về vé tháng, thẻ hay phí gửi xe? Gửi câu hỏi cho Bộ phận quản lý nhà xe hoặc đến trực tiếp bàn bảo vệ Cổng sinh viên.</p>
+  </div>
+</section>
+
+<div class="container reg-wrap contact-wrap">
+  <div class="row g-4">
+    <div class="col-lg-5 order-2 order-lg-1">
+      <div class="ct-card" data-rv="left">
+        <div class="ct-row"><span class="ct-ic"><i class="bi bi-geo-alt"></i></span>
+          <div><span class="ct-k">Nơi làm việc</span><b><%= settings.contact_place || 'Cổng sinh viên, Trường Đại học Sư phạm' %></b></div></div>
+        <div class="ct-row"><span class="ct-ic"><i class="bi bi-clock"></i></span>
+          <div><span class="ct-k">Giờ làm việc</span><b><%= settings.contact_hours || '' %></b><% if (!settings.contact_hours) { %><%- pending %><% } %></div></div>
+        <div class="ct-row"><span class="ct-ic"><i class="bi bi-telephone"></i></span>
+          <div><span class="ct-k">Điện thoại</span><% if (settings.contact_phone) { %><a href="tel:<%= settings.contact_phone.replace(/[^0-9+]/g, '') %>"><b><%= settings.contact_phone %></b></a><% } else { %><%- pending %><% } %></div></div>
+        <div class="ct-row"><span class="ct-ic"><i class="bi bi-envelope"></i></span>
+          <div><span class="ct-k">Email</span><% if (settings.contact_email) { %><a href="mailto:<%= settings.contact_email %>"><b><%= settings.contact_email %></b></a><% } else { %><%- pending %><% } %></div></div>
+        <div class="ct-map">
+          <iframe title="Bản đồ Trường Đại học Sư phạm – ĐH Đà Nẵng" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://www.google.com/maps?q=Tr%C6%B0%E1%BB%9Dng%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20S%C6%B0%20ph%E1%BA%A1m%20-%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20%C4%90%C3%A0%20N%E1%BA%B5ng&z=16&output=embed"></iframe>
+        </div>
+        <a class="ct-maplink" href="https://www.google.com/maps/search/?api=1&query=Tr%C6%B0%E1%BB%9Dng%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20S%C6%B0%20ph%E1%BA%A1m%20%C4%90%C3%A0%20N%E1%BA%B5ng" target="_blank" rel="noopener"><i class="bi bi-map"></i> Mở Google Maps chỉ đường</a>
+      </div>
+
+      <div class="ct-quick" data-rv="left" style="--d:.1s">
+        <div class="side-label mb-2">Có thể bạn không cần gửi câu hỏi</div>
+        <% quick.forEach((q) => { %>
+          <a class="ct-q" href="<%= q[3] %>"><span class="ct-ic sm"><i class="bi bi-<%= q[0] %>"></i></span>
+            <div><b><%= q[1] %></b><span><%= q[2] %></span></div><em><%= q[4] %> <i class="bi bi-arrow-right"></i></em></a>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="col-lg-7 order-1 order-lg-2">
+      <% if (sent) { %>
+        <div class="reg-card ct-done">
+          <div class="ct-done-ic"><i class="bi bi-check-lg"></i></div>
+          <h2>Đã gửi câu hỏi</h2>
+          <p>Bộ phận quản lý nhà xe sẽ trả lời qua email bạn đã nhập, thường trong 1–2 ngày làm việc. Việc gấp (mất thẻ, xe không ra được), hãy đến bàn bảo vệ Cổng sinh viên.</p>
+          <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <a href="/" class="btn btn-primary"><i class="bi bi-house"></i> Về trang chủ</a>
+            <a href="/lien-he" class="btn btn-outline-primary">Gửi câu hỏi khác</a>
+          </div>
+        </div>
+      <% } else { %>
+        <form method="post" action="/lien-he" class="reg-card ct-form" novalidate id="ctForm">
+          <header class="ct-head">
+            <span class="sec-ic"><i class="bi bi-chat-left-text"></i></span>
+            <div><h2>Gửi câu hỏi cho nhà xe</h2><p>Câu trả lời gửi về email bạn nhập bên dưới.</p></div>
+          </header>
+          <% if (Object.keys(errors).length) { %>
+            <div class="reg-alert"><i class="bi bi-exclamation-octagon-fill"></i><div><b>Chưa gửi được.</b> Vui lòng sửa các ô được đánh dấu đỏ.</div></div>
+          <% } %>
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label" for="cName">Họ và tên <span class="req">*</span></label>
+              <div class="ic-input"><i class="bi bi-person"></i>
+                <input id="cName" name="full_name" value="<%= v('full_name') %>" class="form-control <%= inv('full_name') %>" required maxlength="80" autocomplete="name">
+                <%- err('full_name') %></div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="cMssv">MSSV <span class="opt">nếu có</span></label>
+              <div class="ic-input"><i class="bi bi-123"></i>
+                <input id="cMssv" name="mssv" value="<%= v('mssv') %>" class="form-control <%= inv('mssv') %>" inputmode="numeric" maxlength="10" placeholder="10 chữ số">
+                <%- err('mssv') %></div>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label" for="cEmail">Email nhận trả lời <span class="req">*</span></label>
+              <div class="ic-input"><i class="bi bi-envelope"></i>
+                <input id="cEmail" name="email" type="email" value="<%= v('email') %>" class="form-control <%= inv('email') %>" required maxlength="120" placeholder="mssv@<%= settings.school_email_domain %>" autocomplete="email">
+                <%- err('email') %></div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="cPhone">Số điện thoại <span class="opt">không bắt buộc</span></label>
+              <div class="ic-input"><i class="bi bi-telephone"></i>
+                <input id="cPhone" name="phone" value="<%= v('phone') %>" class="form-control <%= inv('phone') %>" inputmode="tel" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel">
+                <%- err('phone') %></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Chủ đề <span class="req">*</span></label>
+              <div class="ct-topics <%= inv('topic') %>">
+                <% TOPICS.forEach((t, i) => { %>
+                  <input type="radio" class="btn-check" name="topic" id="tp<%= i %>" value="<%= t %>" <%= v('topic') === t ? 'checked' : '' %> required>
+                  <label class="ct-topic" for="tp<%= i %>"><%= t %></label>
+                <% }) %>
+              </div>
+              <% if (errors.topic) { %><div class="text-danger small mt-1"><%= errors.topic %></div><% } %>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="cMsg">Nội dung <span class="req">*</span></label>
+              <textarea id="cMsg" name="message" rows="5" class="form-control <%= inv('message') %>" maxlength="2000" required placeholder="Mô tả rõ vấn đề: thời gian, biển số xe, mã thẻ (nếu có)…"><%= v('message') %></textarea>
+              <%- err('message') %>
+              <div class="hint d-flex justify-content-between"><span>Không ghi mật khẩu hay số thẻ ngân hàng vào đây.</span><span><span id="cCount">0</span>/2000</span></div>
+            </div>
+            <!-- Ô bẫy chống máy gửi tự động: ẩn với người dùng -->
+            <div class="ct-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          </div>
+          <div class="reg-actions">
+            <span class="small text-secondary"><i class="bi bi-lock"></i> Thông tin chỉ dùng để trả lời câu hỏi của bạn.</span>
+            <button class="btn btn-primary btn-lg reg-submit"><i class="bi bi-send"></i> Gửi câu hỏi</button>
+          </div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    const m = document.getElementById('cMsg'), c = document.getElementById('cCount');
+    if (m) { const up = () => { c.textContent = m.value.length; }; m.addEventListener('input', up); up(); }
+    const ms = document.getElementById('cMssv');
+    if (ms) ms.addEventListener('input', () => { ms.value = ms.value.replace(/\D/g, '').slice(0, 10); });
+    const f = document.getElementById('ctForm');
+    if (f) f.addEventListener('submit', () => { const b = f.querySelector('.reg-submit'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang gửi…'; });
+  })();
+</script>
+<%- include('../partials/bottom') %>

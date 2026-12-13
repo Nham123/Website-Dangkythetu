@@ -23,6 +23,8 @@
         <div><a href="/dang-ky">Đăng ký vé tháng</a></div>
         <div><a href="/tra-cuu">Tra cứu tình trạng vé</a></div>
         <div><a href="/dang-nhap">Đăng nhập sinh viên</a></div>
+        <div><a href="/lien-he">Liên hệ nhà xe</a></div>
+        <div><a href="/quan-tri/dang-nhap">Nhân viên nhà xe</a></div>
       </div>
     </div>
   </div>
@@ -57,7 +59,45 @@
 <%- include('team-modal') %>
 <% } %>
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Các khối có data-rv hiện dần khi cuộn tới
+  (function () {
+    if (!document.documentElement.classList.contains('rv-on')) return;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+  })();
+</script>
+<% if (area === 'public') { %>
+<script>
+  // Header: đổ bóng khi đã cuộn xuống; đóng menu điện thoại khi bấm một mục
+  (function () {
+    const h = document.getElementById('siteHeader');
+    if (!h) return;
+    const on = () => h.classList.toggle('scrolled', window.scrollY > 4);
+    on(); window.addEventListener('scroll', on, { passive: true });
+    const nav = document.getElementById('mainNav');
+    nav.addEventListener('click', (e) => {
+      if (e.target.closest('a.nav-link, .hd-cta, .hd-staff, .hd-team') && nav.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(nav).hide();
+    });
+    nav.addEventListener('show.bs.collapse', () => h.classList.add('menu-open'));
+    nav.addEventListener('hide.bs.collapse', () => h.classList.remove('menu-open'));
+  })();
+</script>
+<% } %>
 <% if (area !== 'public') { %>
+<script>
+  // Điện thoại: bảng hiện thành từng thẻ, mỗi ô ghi kèm tên cột (lấy từ tiêu đề bảng)
+  document.querySelectorAll('.app-content table.table').forEach((tb) => {
+    const ths = [...tb.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    if (!ths.length || tb.classList.contains('no-mcard')) return;
+    tb.classList.add('m-cards');
+    tb.querySelectorAll('tbody tr').forEach((tr) => {
+      let col = 0;
+      [...tr.children].forEach((td) => { if (!td.hasAttribute('colspan') && ths[col]) td.dataset.label = ths[col]; col += Number(td.getAttribute('colspan') || 1); });
+    });
+  });
+</script>
 <script>
   // Mở/đóng sidebar trên màn hình nhỏ
   (function () {

@@ -25,7 +25,8 @@
     cls: () => f.cls.value.trim().length >= 2,
     fac: () => !!f.fac.value,
     phone: () => /^0\d{9}$/.test(f.phone.value.trim()),
-    email: () => !f.email.value.trim() || /^\S+@\S+\.\S+$/.test(f.email.value.trim()),
+    // Bắt buộc email nhà trường vì mã OTP gửi về email
+    email: () => new RegExp(`^[^\\s@]+@${(f.email.dataset.domain || '').replace(/\./g, '\\.')}$`, 'i').test(f.email.value.trim()),
     plate: () => noPlate() || plateOk(f.plate.value),
     desc: () => !noPlate() || f.desc.value.trim().length > 1,
     pw: () => f.pw.value.length >= 6,
@@ -129,15 +130,6 @@
     b.innerHTML = `<i class="bi bi-eye${show ? '-slash' : ''}"></i>`;
   }));
 
-  // Nhận OTP qua email nhà trường thì ô email trở thành bắt buộc
-  const syncOtp = () => {
-    const byEmail = $('ocEmail') && $('ocEmail').checked;
-    $('fEmail').required = byEmail;
-    $('emailOpt').textContent = byEmail ? 'bắt buộc, email nhà trường' : 'không bắt buộc';
-    $('emailOpt').classList.toggle('need', byEmail);
-  };
-  document.querySelectorAll('input[name="otp_channel"]').forEach((r) => r.addEventListener('change', () => { syncOtp(); render(); }));
-  syncOtp();
 
   // Chống bấm gửi 2 lần
   $('regForm').addEventListener('submit', (e) => {

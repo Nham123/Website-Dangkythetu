@@ -177,6 +177,34 @@ router.post('/ho-so/:id/:action', (req, res) => {
   res.redirect(`/quan-tri/ho-so/${id}`);
 });
 
+// ---------- Tin liên hệ từ trang Liên hệ ----------
+router.get('/lien-he', (req, res) => {
+  const status = ['new', 'done'].includes(req.query.status) ? req.query.status : 'all';
+  const rows = all(
+    `SELECT c.*, st.full_name AS staff_name FROM contact_messages c LEFT JOIN staff st ON st.id=c.handled_by
+     ${status === 'all' ? '' : 'WHERE c.status=?'} ORDER BY (c.status='new') DESC, c.id DESC LIMIT 500`,
+    ...(status === 'all' ? [] : [status])
+  );
+  const counts = { all: 0, new: 0, done: 0 };
+  all('SELECT status, COUNT(*) n FROM contact_messages GROUP BY status').forEach((r) => { counts[r.status] = r.n; counts.all += r.n; });
+  res.render('admin/contacts', { title: 'Tin liên hệ', rows, status, counts });
+});
+
+router.post('/lien-he/:id/xu-ly', (req, res) => {
+  const note = String(req.body.reply_note || '').trim().slice(0, 1000);
+  const done = req.body.done !== '0';
+  run(`UPDATE contact_messages SET status=?, reply_note=?, handled_by=?, handled_at=? WHERE id=?`,
+    done ? 'done' : 'new', note || null, done ? req.session.user.id : null, done ? U.nowStr() : null, req.params.id);
+  req.flash('success', done ? 'Đã đánh dấu tin liên hệ là đã xử lý.' : 'Đã chuyển tin về “chưa xử lý”.');
+  res.redirect(`/quan-tri/lien-he${req.body.back ? '?status=' + encodeURIComponent(req.body.back) : ''}`);
+});
+
+router.post('/lien-he/:id/xoa', (req, res) => {
+  run('DELETE FROM contact_messages WHERE id=?', req.params.id);
+  req.flash('success', 'Đã xoá tin liên hệ.');
+  res.redirect('/quan-tri/lien-he');
+});
+
 // ---------- Thẻ từ ----------
 router.get('/the', (req, res) => {
   const status = req.query.status || 'all';
@@ -336,6 +364,17 @@ router.post('/cai-dat', (req, res) => {
     const d = String(b.school_email_domain).trim().toLowerCase().replace(/^@/, '');
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) setSetting('school_email_domain', d);
     else bad.push('Tên miền email');
+  }
+  // Thông tin liên hệ hiển thị ở trang Liên hệ
+  if (b.contact_place !== undefined) setSetting('contact_place', String(b.contact_place).trim().slice(0, 200));
+  if (b.contact_hours !== undefined) setSetting('contact_hours', String(b.contact_hours).trim().slice(0, 200));
+  if (b.contact_phone !== undefined) {
+    const ph = String(b.contact_phone).trim();
+    if (ph === '' || /^[0-9 .+()-]{8,20}$/.test(ph)) setSetting('contact_phone', ph); else bad.push('Số điện thoại liên hệ');
+  }
+  if (b.contact_email !== undefined) {
+    const em = String(b.contact_email).trim();
+    if (em === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) setSetting('contact_email', em); else bad.push('Email liên hệ');
   }
   if (bad.length) req.flash('warning', `Đã lưu, trừ: ${bad.join(', ')} (giá trị không hợp lệ, giữ mức cũ).`);
   else req.flash('success', 'Đã lưu cài đặt. Mức phí mới áp dụng ngay cho các lần thu tiếp theo.');

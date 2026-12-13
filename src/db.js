@@ -133,6 +133,21 @@ CREATE TABLE IF NOT EXISTS trial_timings (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  mssv TEXT,
+  email TEXT NOT NULL,
+  phone TEXT,
+  topic TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',          -- new | done
+  reply_note TEXT,                             -- ghi chú cách đã xử lý / trả lời
+  handled_by INTEGER REFERENCES staff(id),
+  handled_at TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -162,6 +177,11 @@ const DEFAULT_SETTINGS = {
   double_scan_seconds: '15',
   expiring_days: '3',
   school_email_domain: 'ued.udn.vn',  // email nhà trường dùng để nhận OTP khi đăng ký
+  // Thông tin trên trang Liên hệ (quản lý sửa trong Cài đặt; để trống thì trang ghi "đang cập nhật")
+  contact_place: 'Bàn bảo vệ Cổng sinh viên, Trường Đại học Sư phạm, 459 Tôn Đức Thắng, Liên Chiểu, Đà Nẵng',
+  contact_hours: 'Thứ 2 – Thứ 7: 6:30 – 21:00 · Chủ nhật: 7:00 – 17:00',
+  contact_phone: '',
+  contact_email: '',
   device_key: crypto.randomBytes(8).toString('hex'),
 };
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {

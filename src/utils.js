@@ -135,7 +135,11 @@ function firstFee(settings, kind) {
   return { deposit, monthly: settings.monthly_fee, total: deposit + settings.monthly_fee };
 }
 
+// Chủ đề trên form liên hệ
+const CONTACT_TOPICS = ['Đăng ký vé tháng', 'Thẻ và quẹt thẻ', 'Mất thẻ / khoá thẻ', 'Phí, gia hạn và hoàn cọc', 'Góp ý cho nhà xe', 'Khác'];
+
 module.exports = {
+  CONTACT_TOPICS,
   firstFee, nowStr, todayStr, parseLocal, addMonths, addDays, daysLeft,
   fmtDate, fmtDateTime, fmtTime, fmtMoney,
   normalizeUid, plateKey, formatPlate,

@@ -31,9 +31,22 @@
           <div class="form-text mt-2"><i class="bi bi-info-circle"></i> Mức mới áp dụng cho các lần thu sau khi lưu. Khoản đã thu giữ nguyên, hoàn cọc trả đúng số đã thu.</div>
         </div>
         <div class="set-sec">
-          <div class="set-head"><span class="kpi-ic ic-amber"><i class="bi bi-envelope-at"></i></span><div><div class="panel-title">Đăng ký & mã OTP</div><div class="panel-sub">Sinh viên chọn nhận OTP qua email thì email phải thuộc tên miền này.</div></div></div>
+          <div class="set-head"><span class="kpi-ic ic-amber"><i class="bi bi-envelope-at"></i></span><div><div class="panel-title">Đăng ký & mã OTP</div><div class="panel-sub">Mã OTP khi đăng ký chỉ gửi về email thuộc tên miền này.</div></div></div>
           <label class="form-label" for="fDom">Tên miền email nhà trường</label>
           <div class="input-group" style="max-width:360px"><span class="input-group-text">…@</span><input name="school_email_domain" id="fDom" value="<%= settings.school_email_domain %>" class="form-control mono" required pattern="[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+"></div>
+        </div>
+        <div class="set-sec">
+          <div class="set-head"><span class="kpi-ic ic-green"><i class="bi bi-headset"></i></span><div><div class="panel-title">Thông tin liên hệ</div><div class="panel-sub">Hiện ở trang <a href="/lien-he" target="_blank">Liên hệ</a>. Để trống số điện thoại / email thì trang ghi "đang cập nhật".</div></div></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="cPhone">Số điện thoại nhà xe</label>
+              <input name="contact_phone" id="cPhone" value="<%= settings.contact_phone %>" class="form-control" placeholder="VD: 0236 xxx xxxx" maxlength="20"></div>
+            <div class="col-md-6"><label class="form-label" for="cEmail">Email nhà xe</label>
+              <input name="contact_email" id="cEmail" type="email" value="<%= settings.contact_email %>" class="form-control" placeholder="VD: nhaxe@<%= settings.school_email_domain %>"></div>
+            <div class="col-12"><label class="form-label" for="cHours">Giờ làm việc</label>
+              <input name="contact_hours" id="cHours" value="<%= settings.contact_hours %>" class="form-control" maxlength="200"></div>
+            <div class="col-12"><label class="form-label" for="cPlace">Nơi làm việc</label>
+              <input name="contact_place" id="cPlace" value="<%= settings.contact_place %>" class="form-control" maxlength="200"></div>
+          </div>
         </div>
         <div class="set-sec">
           <div class="set-head"><span class="kpi-ic ic-blue"><i class="bi bi-upc-scan"></i></span><div><div class="panel-title">Quy tắc tại cổng</div><div class="panel-sub">Ảnh hưởng tới màn hình quẹt thẻ của bảo vệ.</div></div></div>

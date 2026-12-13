@@ -120,7 +120,7 @@
     if (p.card_kind === 'student') return scardHtml(p, r, tone, expTxt);
     const deny = r.level === 'danger';
     return `<div class="pass appear ${deny ? 'dim' : ''}">
-        <span class="pass-edge"></span><img class="pass-wm" src="${esc(LOGO)}" alt="">
+        <img class="pass-wm" src="${esc(LOGO)}" alt="">
         <div class="pass-in">
           <div class="pass-top"><img class="pass-logo" src="${esc(LOGO)}" alt="">
             <div class="pass-org"><small>ĐẠI HỌC ĐÀ NẴNG</small><b>TRƯỜNG ĐẠI HỌC SƯ PHẠM</b></div><i class="bi bi-wifi pass-nfc"></i></div>
