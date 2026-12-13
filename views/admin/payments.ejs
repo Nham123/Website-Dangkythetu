@@ -1,0 +1,78 @@
+<%- include('../partials/top') %>
+<%
+  const [yy, mm] = month.split('-').map(Number);
+  const shift = (d) => { const t = new Date(yy, mm - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+  const cash = rows.filter((r) => r.method === 'tien_mat').reduce((a, r) => a + r.amount, 0);
+  const bank = rows.filter((r) => r.method === 'chuyen_khoan').reduce((a, r) => a + r.amount, 0);
+  const isCurrent = month === u.todayStr().slice(0, 7);
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Thu phí & đối soát</h1>
+      <div class="panel-sub">Các khoản thu chi trong tháng <b><%= mm %>/<%= yy %></b><%= isCurrent ? ' (tháng hiện tại)' : '' %></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="month-nav">
+        <a href="?month=<%= shift(-1) %>" title="Tháng trước"><i class="bi bi-chevron-left"></i></a>
+        <form><input type="month" name="month" value="<%= month %>" onchange="this.form.submit()"></form>
+        <a href="?month=<%= shift(1) %>" title="Tháng sau" class="<%= isCurrent ? 'disabled' : '' %>"><i class="bi bi-chevron-right"></i></a>
+      </div>
+      <a href="/quan-tri/xuat/thu-phi?month=<%= month %>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-xl-4">
+      <div class="card net-card h-100">
+        <div class="small opacity-75">Thực thu trong tháng (gồm cọc)</div>
+        <div class="net-v"><%= u.fmtMoney(totals.net) %></div>
+        <div class="net-split">
+          <div><i class="bi bi-cash"></i> Tiền mặt<b><%= u.fmtMoney(cash) %></b></div>
+          <div><i class="bi bi-bank"></i> Chuyển khoản<b><%= u.fmtMoney(bank) %></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-8">
+      <div class="row g-3 h-100">
+        <% [
+          ['calendar-month', 'ic-green', u.fmtMoney(totals.monthly), `Phí gửi xe tháng · ${monthsSold} tháng-vé`],
+          ['safe', 'ic-blue', u.fmtMoney(totals.deposit), 'Tiền cọc thẻ thu vào'],
+          ['arrow-counterclockwise', 'ic-amber', u.fmtMoney(totals.refund), 'Hoàn cọc khi trả thẻ'],
+        ].forEach(k => { %>
+          <div class="col-md-4"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+            <div class="min-w-0"><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div></div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <% if (mismatch.length) { %>
+    <div class="recon warn mb-3"><i class="bi bi-exclamation-triangle-fill"></i><div><b>Đối soát: có <%= mismatch.length %> khoản phí tháng không khớp đơn giá</b><span>Mỗi khoản được so với đơn giá tại lúc thu. Các dòng tô vàng bên dưới cần kiểm tra lại.</span></div></div>
+  <% } else if (rows.length) { %>
+    <div class="recon ok mb-3"><i class="bi bi-patch-check-fill"></i><div><b>Đối soát khớp</b><span>Tất cả khoản phí tháng đúng bằng số tháng × đơn giá tại lúc thu (hiện hành <%= u.fmtMoney(settings.monthly_fee) %>/tháng).</span></div></div>
+  <% } %>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Chi tiết giao dịch</div><span class="small text-secondary"><%= rows.length %> giao dịch</span></div>
+    <div class="table-responsive"><table class="table table-hover align-middle">
+      <thead><tr><th>Thời gian</th><th>Sinh viên</th><th>Khoản</th><th class="text-end">Số tiền</th><th>Hình thức</th><th>Hạn mới</th><th>Người thu</th></tr></thead>
+      <tbody>
+        <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-receipt fs-3 d-block mb-1"></i>Không có khoản thu trong tháng.</td></tr><% } %>
+        <% rows.forEach(p => { const ic = { deposit: ['safe', 'ic-blue'], monthly: ['calendar-month', 'ic-green'], refund: ['arrow-counterclockwise', 'ic-amber'] }[p.type] || ['cash', 'ic-slate']; %>
+          <tr class="<%= mismatch.includes(p) ? 'table-warning' : '' %>">
+            <td class="small text-secondary text-nowrap"><%= u.fmtDateTime(p.created_at) %></td>
+            <td><a href="/quan-tri/ho-so/<%= p.registration_id %>" class="fw-semibold text-decoration-none text-nowrap"><%= p.full_name %></a><div class="small text-secondary"><%= p.mssv %> · <%= p.plate %></div></td>
+            <td class="text-nowrap"><span class="type-ic <%= ic[1] %>"><i class="bi bi-<%= ic[0] %>"></i></span> <%= u.PAYMENT_TYPES[p.type] %><%= p.months ? ` · ${p.months} tháng` : '' %></td>
+            <td class="text-end fw-bold <%= p.amount < 0 ? 'text-danger' : '' %>"><%= u.fmtMoney(p.amount) %></td>
+            <td class="small text-nowrap"><i class="bi bi-<%= p.method === 'chuyen_khoan' ? 'bank' : 'cash' %> text-secondary"></i> <%= u.PAYMENT_METHODS[p.method] %></td>
+            <td class="small text-nowrap"><%= u.fmtDate(p.expires_after) || '—' %></td>
+            <td class="small text-secondary"><%= p.staff_name || '' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <% if (rows.length) { %><tfoot><tr><td colspan="3" class="fw-semibold">Tổng cộng</td><td class="text-end fw-bold"><%= u.fmtMoney(totals.net) %></td><td colspan="3"></td></tr></tfoot><% } %>
+    </table></div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

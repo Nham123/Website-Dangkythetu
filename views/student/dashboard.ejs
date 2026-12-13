@@ -1,0 +1,187 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css', '/css/pass.css'] }) %>
+<%
+  const state = reg ? u.ticketState(reg, settings.expiring_days) : null;
+  const left = reg && reg.expires_on ? u.daysLeft(reg.expires_on) : null;
+  const ended = !reg || reg.status === 'rejected' || reg.status === 'cancelled';
+  // Bước hiện tại trên thanh tiến trình (0..3)
+  const step = !reg ? 0 : { pending: 1, approved: 2, active: 3 }[reg.status] ?? 0;
+  const pm = reg && (reg.plate || '').match(/^(\d{2})-?([A-ZĐ]{1,2}\d{0,2})[- ]([\d.]+)$/);
+  const inLot = sessions.find((s) => !s.time_out);
+  const paid = payments.reduce((a, p) => a + p.amount, 0);
+  const tone = !state ? 'info' : { success: 'ok', warning: 'warn', danger: 'bad' }[state.cls] || 'info';
+  const pct = left === null ? 0 : Math.max(0, Math.min(100, (left / 30) * 100));
+%>
+<section class="reg-hero slim">
+  <div class="container">
+    <div class="row align-items-end g-3">
+      <div class="col-lg-6">
+        <div class="hello">Xin chào,</div>
+        <h1 class="mb-1"><%= st.full_name %></h1>
+        <p class="mb-0">MSSV <b><%= st.mssv %></b> · Lớp <%= st.class_name %> · <%= st.faculty %></p>
+      </div>
+      <div class="col-lg-6">
+        <ol class="reg-steps">
+          <% ['Gửi phiếu', 'Chờ duyệt', 'Nhận thẻ', 'Đang dùng'].forEach((l, i) => { %>
+            <li class="<%= i < step || (i === 3 && step === 3) ? 'done' : i === step && !ended ? 'on' : '' %>"><span><%- i < step || (i === 3 && step === 3) ? '<i class="bi bi-check-lg"></i>' : i + 1 %></span><%= l %></li>
+          <% }) %>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container reg-wrap">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <% if (reg) { %>
+        <%- include('../partials/pass', { pass: {
+              name: st.full_name, mssv: st.mssv, cls: st.class_name, fac: st.faculty,
+              plate: pm ? `${pm[1]}-${pm[2]} ${pm[3]}` : reg.plate, plateCls: pm ? '' : 'none',
+              vtype: reg.vehicle_type, vdesc: reg.vehicle_desc, tag: (card ? card.kind : reg.card_kind) === 'student' ? 'THẺ SV' : 'RFID', kind: (card || lockedCard || reg).kind || reg.card_kind,
+              uid: card ? '•••• ' + card.uid.slice(-4) : '',
+              exp: reg.expires_on ? u.fmtDate(reg.expires_on) : (reg.status === 'pending' ? 'Chờ duyệt' : '—'),
+              expNote: left !== null && reg.status === 'active' ? (left >= 0 ? `Còn ${left} ngày` : `Quá hạn ${-left} ngày`) : '',
+              tone: reg.status === 'active' ? tone : '',
+              stamp: !card && lockedCard ? 'ĐÃ KHOÁ' : ended ? (reg.status === 'rejected' ? 'TỪ CHỐI' : 'ĐÃ HUỶ') : '',
+              extra: (!card && lockedCard) || ended ? 'dim' : '' } }) %>
+        <div class="pass-status tone-<%= tone %>">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="ps-k"><i class="bi bi-credit-card-2-front"></i> <%= card ? 'Thẻ đang dùng' : lockedCard ? 'Thẻ đã khoá' : 'Chưa cấp thẻ' %></span>
+            <span class="badge text-bg-<%= state.cls %> text-nowrap"><%= state.label %></span>
+          </div>
+          <% if (left !== null && reg.status === 'active') { %><div class="rc-bar"><span style="width:<%= pct %>%"></span></div><% } %>
+        </div>
+      <% } %>
+
+      <% if (card) { %>
+        <button class="btn btn-outline-danger w-100 lost-btn" data-bs-toggle="modal" data-bs-target="#lostModal"><i class="bi bi-shield-exclamation"></i> Báo mất thẻ</button>
+        <div class="modal fade" id="lostModal" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered"><div class="modal-content lost-modal">
+            <form method="post" action="/sinh-vien/bao-mat-the">
+              <div class="modal-body text-center p-4">
+                <div class="lm-ic"><i class="bi bi-shield-lock-fill"></i></div>
+                <h5 class="fw-bold mt-3">Khoá thẻ vì bị mất?</h5>
+                <p class="text-secondary small mb-3">Thẻ sẽ bị <b>khoá ngay</b>, người khác nhặt được cũng không dùng được.</p>
+                <ul class="lm-steps text-start small">
+                  <li><i class="bi bi-1-circle-fill"></i> Trong lúc chờ, bảo vệ tra MSSV để cho xe bạn qua cổng.</li>
+                  <li><i class="bi bi-2-circle-fill"></i> Mang thẻ sinh viên đến nhà xe để nhận thẻ mới.</li>
+                  <% const lostDep = u.firstFee(settings, card.kind).deposit; %>
+                  <li><i class="bi bi-3-circle-fill"></i> <%- card.kind === 'student' ? 'Làm lại thẻ sinh viên rồi đến nhà xe liên kết lại' : 'Nhận thẻ từ mới tại nhà xe' %><%- lostDep ? `, đóng cọc <b>${u.fmtMoney(lostDep)}</b>` : '' %>. Hạn vé giữ nguyên.</li>
+                  <% if (card.kind === 'student') { %><li><i class="bi bi-bank"></i> Thẻ SV cũng là thẻ ngân hàng: báo BIDV để khoá phần thanh toán.</li><% } %>
+                </ul>
+                <div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-light flex-fill" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-danger flex-fill"><i class="bi bi-lock-fill"></i> Khoá thẻ</button></div>
+              </div>
+            </form>
+          </div></div>
+        </div>
+      <% } else if (lockedCard) { %>
+        <div class="note-card bad"><i class="bi bi-lock-fill"></i><div><b>Thẻ đã bị khoá</b><span>Lúc <%= u.fmtDateTime(lockedCard.closed_at) %>. Mang thẻ sinh viên đến nhà xe để được cấp thẻ mới.</span></div></div>
+      <% } %>
+
+      <div class="side-box mt-3">
+        <div class="side-label mb-2">Gia hạn vé tháng</div>
+        <div class="d-flex align-items-baseline gap-2"><b class="fs-4 text-ued-dark"><%= u.fmtMoney(settings.monthly_fee) %></b><span class="text-secondary small">/ tháng</span></div>
+        <div class="small text-secondary mt-1">Đóng tại Bộ phận quản lý nhà xe, có thể gia hạn nhiều tháng một lần. Còn hạn thì thời gian được cộng nối tiếp.</div>
+      </div>
+      <div class="side-box mt-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="side-label mb-0">Bảo mật</div>
+          <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#pwBox"><i class="bi bi-key"></i> Đổi mật khẩu</button>
+        </div>
+        <div class="collapse" id="pwBox">
+          <form method="post" action="/sinh-vien/doi-mat-khau" class="vstack gap-2 mt-3">
+            <input type="password" name="old_password" class="form-control" placeholder="Mật khẩu hiện tại" required autocomplete="current-password">
+            <input type="password" name="new_password" class="form-control" placeholder="Mật khẩu mới (≥ 6 ký tự)" minlength="6" required autocomplete="new-password">
+            <button class="btn btn-primary">Lưu mật khẩu</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <% if (reg && reg.status === 'pending') { %>
+        <div class="note-card info mb-3"><i class="bi bi-hourglass-split"></i><div><b>Hồ sơ đang chờ duyệt</b><span>Gửi lúc <%= u.fmtDateTime(reg.created_at) %>. Bộ phận quản lý nhà xe sẽ kiểm tra MSSV, lớp và biển số.</span></div></div>
+      <% } else if (reg && reg.status === 'approved') { %>
+        <div class="note-card ok mb-3"><i class="bi bi-patch-check-fill"></i><div><b>Hồ sơ đã được duyệt, mời bạn đến nhận thẻ</b><% const fee1 = u.firstFee(settings, reg.card_kind); %><span>Mang <b>thẻ sinh viên</b> đến nhà xe và đóng <b><%= u.fmtMoney(fee1.total) %></b> (<%= fee1.deposit ? `cọc ${u.fmtMoney(fee1.deposit)} + ` : '' %>phí tháng đầu <%= u.fmtMoney(fee1.monthly) %>). <%= reg.card_kind === 'student' ? 'Nhân viên sẽ quẹt thẻ sinh viên của bạn 2 lần để liên kết.' : 'Bạn sẽ nhận thẻ từ của nhà xe.' %></span></div></div>
+      <% } else if (reg && reg.status === 'active' && left !== null && left < 0) { %>
+        <div class="note-card bad mb-3"><i class="bi bi-calendar-x-fill"></i><div><b>Vé đã hết hạn <%= -left %> ngày</b><span>Thẻ sẽ bị từ chối khi vào cổng. Gia hạn tại nhà xe để tiếp tục sử dụng.</span></div></div>
+      <% } else if (reg && reg.status === 'active' && left !== null && left <= settings.expiring_days) { %>
+        <div class="note-card warn mb-3"><i class="bi bi-alarm-fill"></i><div><b>Vé sắp hết hạn, còn <%= left %> ngày</b><span>Gia hạn sớm để không bị chặn ở cổng.</span></div></div>
+      <% } %>
+
+      <% if (ended) { %>
+        <div class="reg-card mb-4">
+          <% if (reg && reg.status === 'rejected') { %>
+            <div class="reg-alert"><i class="bi bi-x-octagon-fill"></i><div><b>Hồ sơ không được duyệt.</b> Lý do: <%= reg.note || 'không ghi' %>. Bạn có thể gửi lại bên dưới.</div></div>
+          <% } else if (reg && reg.status === 'cancelled') { %>
+            <div class="reg-alert neutral"><i class="bi bi-archive-fill"></i><div>Vé tháng trước đã kết thúc (đã trả thẻ). Gửi hồ sơ mới nếu muốn tiếp tục.</div></div>
+          <% } %>
+          <form method="post" action="/sinh-vien/dang-ky-lai" class="reg-sec last">
+            <header><span class="sec-ic"><i class="bi bi-arrow-repeat"></i></span><div><h2>Gửi hồ sơ đăng ký mới</h2><p>Thông tin sinh viên giữ nguyên, chỉ cần nhập phương tiện.</p></div></header>
+            <div class="v-tiles mb-3">
+              <% const vIcons = { 'Xe máy': 'scooter', 'Xe máy điện': 'lightning-charge', 'Xe đạp điện': 'battery-charging', 'Xe đạp': 'bicycle' }; VEHICLE_TYPES.forEach((t, i) => { %>
+                <input type="radio" class="btn-check" name="vehicle_type" id="rv<%= i %>" value="<%= t %>" <%= (reg ? reg.vehicle_type : 'Xe máy') === t ? 'checked' : '' %>>
+                <label class="v-tile" for="rv<%= i %>"><i class="bi bi-<%= vIcons[t] %>"></i><span><%= t %></span></label>
+              <% }) %>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6" id="rPlateGroup"><label class="form-label">Biển số xe</label><div class="ic-input"><i class="bi bi-card-text"></i><input name="plate" class="form-control text-uppercase plate-input" placeholder="43B1-123.45" value="<%= reg && reg.plate_key !== 'XEDAP' ? reg.plate : '' %>"></div></div>
+              <div class="col-md-6"><label class="form-label">Mô tả xe</label><div class="ic-input"><i class="bi bi-palette"></i><input name="vehicle_desc" class="form-control" placeholder="Hãng, màu" value="<%= reg ? reg.vehicle_desc || '' : '' %>"></div></div>
+            </div>
+            <%- include('../partials/card-kind', { cur: reg ? reg.card_kind : 'student', pre: 'rk' }) %>
+            <div class="reg-actions"><button class="btn btn-primary btn-lg reg-submit"><i class="bi bi-send-fill"></i> Gửi hồ sơ</button></div>
+          </form>
+        </div>
+      <% } %>
+
+      <div class="row g-3 mb-3">
+        <div class="col-4"><div class="mini-stat"><i class="bi bi-<%= inLot ? 'p-square-fill text-primary' : 'p-square text-secondary' %>"></i><b><%= inLot ? 'Trong bãi' : 'Ngoài bãi' %></b><span><%= inLot ? 'vào lúc ' + inLot.time_in.slice(11, 16) : 'xe của bạn' %></span></div></div>
+        <div class="col-4"><div class="mini-stat"><i class="bi bi-arrow-left-right text-primary"></i><b><%= sessions.length %><%= sessions.length >= 15 ? '+' : '' %></b><span>lượt gửi gần đây</span></div></div>
+        <div class="col-4"><div class="mini-stat"><i class="bi bi-wallet2 text-primary"></i><b><%= u.fmtMoney(paid) %></b><span>đã thanh toán</span></div></div>
+      </div>
+
+      <div class="reg-card mb-4">
+        <div class="list-head"><i class="bi bi-clock-history"></i> Lịch sử gửi xe gần đây</div>
+        <% if (!sessions.length) { %><div class="list-empty"><i class="bi bi-p-square"></i>Chưa có lượt gửi xe.</div><% } %>
+        <div class="tl">
+          <% sessions.forEach(s => { %>
+            <div class="tl-item">
+              <div class="tl-date"><b><%= u.fmtDate(s.time_in).slice(0, 5) %></b><span><%= ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][u.parseLocal(s.time_in).getDay()] %></span></div>
+              <div class="tl-main">
+                <span class="tl-in"><i class="bi bi-box-arrow-in-right"></i> <%= s.time_in.slice(11, 16) %></span>
+                <i class="bi bi-arrow-right text-secondary small"></i>
+                <% if (s.time_out) { %><span class="tl-out"><i class="bi bi-box-arrow-right"></i> <%= s.time_out.slice(11, 16) %><%= s.time_out.slice(0, 10) !== s.time_in.slice(0, 10) ? ' (' + u.fmtDate(s.time_out).slice(0, 5) + ')' : '' %></span>
+                <% } else { %><span class="badge text-bg-primary">Đang trong bãi</span><% } %>
+                <% if (s.in_manual || s.out_manual) { %><span class="badge text-bg-light border">thủ công</span><% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="reg-card">
+        <div class="list-head"><i class="bi bi-receipt"></i> Thanh toán</div>
+        <% if (!payments.length) { %><div class="list-empty"><i class="bi bi-receipt"></i>Chưa có khoản thanh toán.</div><% } %>
+        <% payments.forEach(p => { const ic = { deposit: 'safe', monthly: 'calendar-month', refund: 'arrow-counterclockwise' }[p.type] || 'cash'; %>
+          <div class="pay-row">
+            <span class="pay-ic <%= p.type %>"><i class="bi bi-<%= ic %>"></i></span>
+            <div class="flex-grow-1 min-w-0"><b><%= u.PAYMENT_TYPES[p.type] %><%= p.months > 1 ? ` · ${p.months} tháng` : '' %></b><span><%= u.fmtDate(p.created_at) %><%= p.expires_after ? ' · hạn mới ' + u.fmtDate(p.expires_after) : '' %></span></div>
+            <b class="<%= p.amount < 0 ? 'text-success' : '' %>"><%= p.amount < 0 ? '+' + u.fmtMoney(-p.amount) : u.fmtMoney(p.amount) %></b>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // Đưa hộp thoại ra ngoài khối nội dung để không bị lớp nền mờ đè lên
+  const lm = document.getElementById('lostModal');
+  if (lm) document.body.appendChild(lm);
+  // Xe đạp: ẩn ô biển số trong form đăng ký lại
+  const pg = document.getElementById('rPlateGroup');
+  if (pg) {
+    const sync = () => { const v = document.querySelector('input[name="vehicle_type"]:checked'); pg.style.display = v && v.value === 'Xe đạp' ? 'none' : ''; };
+    document.querySelectorAll('input[name="vehicle_type"]').forEach((r) => r.addEventListener('change', sync)); sync();
+  }
+</script>
+<%- include('../partials/bottom') %>

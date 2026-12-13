@@ -1,0 +1,221 @@
+<%- include('../partials/top') %>
+<%
+  const initials = (n) => n.split(' ').filter(Boolean).slice(-2).map((w) => w[0]).join('');
+  const me = user.id;
+  const qs = (o) => '?' + new URLSearchParams(Object.assign({ tab, q, status }, o)).toString();
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Tài khoản người dùng</h1>
+      <div class="panel-sub">Sửa thông tin, đặt lại mật khẩu, khoá hoặc mở khoá tài khoản sinh viên và nhân viên.</div>
+    </div>
+    <% if (tab === 'nv') { %><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStaff"><i class="bi bi-person-plus"></i> Thêm nhân viên</button><% } %>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [['mortarboard', 'ic-blue', counts.sv, 'Tài khoản sinh viên', `${counts.sv_verified} đã xác minh OTP`],
+        ['person-gear', 'ic-violet', counts.admins, 'Quản lý nhà xe', 'toàn quyền quản trị'],
+        ['shield-check', 'ic-green', counts.guards, 'Bảo vệ', 'cổng, thủ công, sự cố'],
+        ['lock', 'ic-red', counts.sv_locked + counts.nv_locked, 'Đang bị khoá', `${counts.sv_locked} sinh viên · ${counts.nv_locked} nhân viên`]].forEach(k => { %>
+      <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+        <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div></div></div>
+    <% }) %>
+  </div>
+
+  <div class="card">
+    <div class="card-header toolbar">
+      <div class="seg-tabs">
+        <a href="?tab=sv" class="<%= tab === 'sv' ? 'active' : '' %>"><i class="bi bi-mortarboard"></i> Sinh viên<span class="cnt"><%= counts.sv %></span></a>
+        <a href="?tab=nv" class="<%= tab === 'nv' ? 'active' : '' %>"><i class="bi bi-person-badge"></i> Nhân viên<span class="cnt"><%= counts.nv %></span></a>
+      </div>
+      <% if (tab === 'sv') { %>
+        <div class="d-flex flex-wrap gap-2 align-items-center ms-auto">
+          <div class="seg-tabs sm">
+            <% [['all', 'Tất cả'], ['active', 'Hoạt động'], ['locked', 'Đã khoá']].forEach(([k, l]) => { %>
+              <a href="<%= qs({ status: k }) %>" class="<%= status === k ? 'active' : '' %>"><%= l %></a>
+            <% }) %>
+          </div>
+          <form class="search-box">
+            <input type="hidden" name="tab" value="sv"><input type="hidden" name="status" value="<%= status %>">
+            <i class="bi bi-search"></i>
+            <input name="q" value="<%= q %>" placeholder="MSSV, tên, lớp, SĐT, email">
+          </form>
+        </div>
+      <% } %>
+    </div>
+
+    <% if (tab === 'sv') { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Sinh viên</th><th>Khoa</th><th>Liên hệ</th><th>Vé tháng</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+          <tbody>
+            <% if (!students.length) { %><tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-person-x fs-3 d-block mb-1"></i>Không có tài khoản phù hợp.</td></tr><% } %>
+            <% students.forEach(s => { %>
+              <tr class="<%= s.locked ? 'acc-locked' : '' %>">
+                <td><div class="d-flex align-items-center gap-2"><span class="mini-avatar"><%= initials(s.full_name) %></span>
+                  <div><div class="fw-semibold text-nowrap"><%= s.full_name %></div><div class="small text-secondary text-nowrap"><%= s.mssv %> · <%= s.class_name %></div></div></div></td>
+                <td class="small text-secondary"><%= s.faculty.replace(/^Khoa /, '') %></td>
+                <td class="small">
+                  <div class="text-nowrap"><i class="bi bi-telephone text-secondary"></i> <%= s.phone || '—' %><% if (s.verified_via === 'sms') { %> <i class="bi bi-patch-check-fill text-success" title="Đã xác minh OTP qua SMS"></i><% } %></div>
+                  <div class="text-secondary text-nowrap"><i class="bi bi-envelope"></i> <%= s.email || '—' %><% if (s.verified_via === 'email') { %> <i class="bi bi-patch-check-fill text-success" title="Đã xác minh OTP qua email"></i><% } %></div>
+                </td>
+                <td><% if (s.last_reg_id) { %><a href="/quan-tri/ho-so/<%= s.last_reg_id %>" class="badge text-bg-<%= u.REG_STATUS[s.last_status].cls %> text-decoration-none"><%= u.REG_STATUS[s.last_status].label %></a><% if (s.reg_count > 1) { %><div class="small text-secondary"><%= s.reg_count %> hồ sơ</div><% } %><% } else { %><span class="text-secondary small">Chưa có</span><% } %></td>
+                <td class="small text-secondary text-nowrap"><%= s.last_login_at ? u.fmtDateTime(s.last_login_at) : 'Chưa đăng nhập' %></td>
+                <td><span class="badge text-bg-<%= s.locked ? 'danger' : 'success' %>"><%= s.locked ? 'Đã khoá' : 'Hoạt động' %></span></td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-sm btn-light" title="Sửa thông tin" data-edit-sv='<%= JSON.stringify({ id: s.id, mssv: s.mssv, full_name: s.full_name, class_name: s.class_name, faculty: s.faculty, phone: s.phone || "", email: s.email || "" }) %>'><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-light" title="Đặt lại mật khẩu" data-pw="/quan-tri/tai-khoan/sv/<%= s.id %>/mat-khau" data-who="<%= s.full_name %> (<%= s.mssv %>)"><i class="bi bi-key"></i></button>
+                  <form method="post" action="/quan-tri/tai-khoan/sv/<%= s.id %>/khoa" class="d-inline" onsubmit="return confirm('<%= s.locked ? 'Mở khoá' : 'Khoá' %> tài khoản <%= s.mssv %>?')">
+                    <input type="hidden" name="back" value="<%= back %>">
+                    <button class="btn btn-sm <%= s.locked ? 'btn-outline-success' : 'btn-outline-danger' %>" title="<%= s.locked ? 'Mở khoá' : 'Khoá tài khoản' %>"><i class="bi bi-<%= s.locked ? 'unlock' : 'lock' %>"></i></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white small text-secondary d-flex justify-content-between flex-wrap gap-2">
+        <span><%= students.length %> tài khoản<%= students.length >= 200 ? ' (hiển thị tối đa 200, hãy tìm kiếm để thu hẹp)' : '' %></span>
+        <span><i class="bi bi-info-circle"></i> Khoá tài khoản chỉ chặn đăng nhập website, thẻ từ vẫn quẹt được. Muốn chặn thẻ, khoá thẻ trong hồ sơ.</span>
+      </div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Ngày tạo</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+          <tbody>
+            <% staff.forEach(s => { %>
+              <tr class="<%= s.locked ? 'acc-locked' : '' %>">
+                <td><div class="d-flex align-items-center gap-2"><span class="mini-avatar <%= s.role === 'admin' ? 'admin' : 'guard' %>"><i class="bi bi-<%= s.role === 'admin' ? 'person-gear' : 'shield-check' %>"></i></span>
+                  <div class="fw-semibold"><%= s.full_name %><% if (s.id === me) { %> <span class="badge text-bg-light border">bạn</span><% } %></div></div></td>
+                <td class="mono small"><%= s.username %></td>
+                <td><span class="role-badge <%= s.role %>"><%= s.role === 'admin' ? 'Quản lý' : 'Bảo vệ' %></span></td>
+                <td class="small text-secondary text-nowrap"><%= u.fmtDate(s.created_at) %></td>
+                <td class="small text-secondary text-nowrap"><%= s.last_login_at ? u.fmtDateTime(s.last_login_at) : 'Chưa đăng nhập' %></td>
+                <td><span class="badge text-bg-<%= s.locked ? 'danger' : 'success' %>"><%= s.locked ? 'Đã khoá' : 'Hoạt động' %></span></td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-sm btn-light" title="Sửa" data-edit-nv='<%= JSON.stringify({ id: s.id, username: s.username, full_name: s.full_name, role: s.role, self: s.id === me }) %>'><i class="bi bi-pencil"></i></button>
+                  <button class="btn btn-sm btn-light" title="Đặt lại mật khẩu" data-pw="/quan-tri/tai-khoan/nv/<%= s.id %>/mat-khau" data-who="<%= s.full_name %> (<%= s.username %>)"><i class="bi bi-key"></i></button>
+                  <% if (s.id !== me) { %>
+                    <form method="post" action="/quan-tri/tai-khoan/nv/<%= s.id %>/khoa" class="d-inline" onsubmit="return confirm('<%= s.locked ? 'Mở khoá' : 'Khoá' %> tài khoản <%= s.username %>?')">
+                      <input type="hidden" name="back" value="<%= back %>">
+                      <button class="btn btn-sm <%= s.locked ? 'btn-outline-success' : 'btn-outline-danger' %>" title="<%= s.locked ? 'Mở khoá' : 'Khoá tài khoản' %>"><i class="bi bi-<%= s.locked ? 'unlock' : 'lock' %>"></i></button>
+                    </form>
+                  <% } else { %><button class="btn btn-sm btn-outline-secondary" disabled title="Không thể tự khoá"><i class="bi bi-lock"></i></button><% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white small text-secondary"><i class="bi bi-info-circle"></i> Nhân viên nghỉ việc thì khoá tài khoản thay vì xoá, để giữ lịch sử thu tiền và cấp thẻ. Luôn phải còn ít nhất một quản lý đang hoạt động.</div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Sửa sinh viên -->
+<div class="modal fade" id="editSv" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content acc-modal">
+  <form method="post" id="editSvForm">
+    <input type="hidden" name="back" value="<%= back %>">
+    <div class="modal-header"><div><h5 class="modal-title fw-bold">Sửa thông tin sinh viên</h5><div class="small text-secondary">MSSV <b id="esMssv"></b> (không đổi được)</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Họ và tên</label><input name="full_name" class="form-control text-uppercase" required minlength="4"></div>
+      <div class="col-5"><label class="form-label">Lớp</label><input name="class_name" class="form-control text-uppercase" required></div>
+      <div class="col-7"><label class="form-label">Khoa</label><select name="faculty" class="form-select"><% FACULTIES.forEach(f => { %><option><%= f %></option><% }) %></select></div>
+      <div class="col-5"><label class="form-label">Số điện thoại</label><input name="phone" class="form-control" inputmode="tel" maxlength="10" pattern="0\d{9}" required></div>
+      <div class="col-7"><label class="form-label">Email</label><input name="email" type="email" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary"><i class="bi bi-check2"></i> Lưu</button></div>
+  </form>
+</div></div></div>
+
+<!-- Sửa nhân viên -->
+<div class="modal fade" id="editNv" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content acc-modal">
+  <form method="post" id="editNvForm">
+    <input type="hidden" name="back" value="<%= back %>">
+    <div class="modal-header"><div><h5 class="modal-title fw-bold">Sửa tài khoản nhân viên</h5><div class="small text-secondary">Tên đăng nhập <b id="enUser" class="mono"></b></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <label class="form-label">Họ tên</label><input name="full_name" class="form-control mb-3" required>
+      <label class="form-label">Vai trò</label>
+      <div class="role-pick">
+        <input type="radio" class="btn-check" name="role" id="enG" value="guard"><label for="enG"><i class="bi bi-shield-check"></i><b>Bảo vệ</b><span>Cổng, thủ công, sự cố</span></label>
+        <input type="radio" class="btn-check" name="role" id="enA" value="admin"><label for="enA"><i class="bi bi-person-gear"></i><b>Quản lý</b><span>Toàn quyền quản trị</span></label>
+      </div>
+      <div class="form-text d-none" id="enSelf">Đây là tài khoản của bạn nên không thể tự hạ quyền.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary"><i class="bi bi-check2"></i> Lưu</button></div>
+  </form>
+</div></div></div>
+
+<!-- Đặt lại mật khẩu -->
+<div class="modal fade" id="pwModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content acc-modal">
+  <form method="post" id="pwForm" autocomplete="off">
+    <input type="hidden" name="back" value="<%= back %>">
+    <div class="modal-body p-4">
+      <div class="text-center mb-3"><span class="kpi-ic ic-amber mx-auto"><i class="bi bi-key"></i></span><h6 class="fw-bold mt-2 mb-0">Đặt lại mật khẩu</h6><div class="small text-secondary" id="pwWho"></div></div>
+      <div class="input-group">
+        <input name="password" id="pwInput" class="form-control mono" minlength="6" required placeholder="Mật khẩu mới">
+        <button type="button" class="btn btn-outline-secondary" id="pwGen" title="Tạo ngẫu nhiên"><i class="bi bi-shuffle"></i></button>
+      </div>
+      <div class="form-text">Tối thiểu 6 ký tự. Ghi lại để báo cho chủ tài khoản.</div>
+      <div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-light flex-fill" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary flex-fill">Lưu</button></div>
+    </div>
+  </form>
+</div></div></div>
+
+<!-- Thêm nhân viên -->
+<div class="modal fade" id="addStaff" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content acc-modal">
+  <form method="post" action="/quan-tri/tai-khoan/nv/them" autocomplete="off">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Thêm tài khoản nhân viên</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="role-pick mb-3">
+        <input type="radio" class="btn-check" name="role" id="rG" value="guard" checked><label for="rG"><i class="bi bi-shield-check"></i><b>Bảo vệ</b><span>Cổng, thủ công, sự cố</span></label>
+        <input type="radio" class="btn-check" name="role" id="rA" value="admin"><label for="rA"><i class="bi bi-person-gear"></i><b>Quản lý</b><span>Toàn quyền quản trị</span></label>
+      </div>
+      <div class="row g-2">
+        <div class="col-sm-6"><input name="username" class="form-control" placeholder="Tên đăng nhập" required pattern="[a-z0-9_.]{3,30}" autocomplete="off"></div>
+        <div class="col-sm-6"><input name="full_name" class="form-control" placeholder="Họ tên" required></div>
+        <div class="col-12"><input type="password" name="password" class="form-control" placeholder="Mật khẩu (≥ 6 ký tự)" minlength="6" required autocomplete="new-password"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary"><i class="bi bi-person-plus"></i> Thêm tài khoản</button></div>
+  </form>
+</div></div></div>
+
+<script>
+  (function () {
+    // Đưa hộp thoại ra thẳng <body> để không bị lớp nền mờ đè lên
+    document.querySelectorAll('.modal').forEach((m) => document.body.appendChild(m));
+    const M = (id) => bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
+    document.querySelectorAll('[data-edit-sv]').forEach((b) => b.addEventListener('click', () => {
+      const d = JSON.parse(b.dataset.editSv), f = document.getElementById('editSvForm');
+      f.action = `/quan-tri/tai-khoan/sv/${d.id}/sua`;
+      document.getElementById('esMssv').textContent = d.mssv;
+      ['full_name', 'class_name', 'faculty', 'phone', 'email'].forEach((k) => { f.elements[k].value = d[k]; });
+      M('editSv').show();
+    }));
+    document.querySelectorAll('[data-edit-nv]').forEach((b) => b.addEventListener('click', () => {
+      const d = JSON.parse(b.dataset.editNv), f = document.getElementById('editNvForm');
+      f.action = `/quan-tri/tai-khoan/nv/${d.id}/sua`;
+      document.getElementById('enUser').textContent = d.username;
+      f.elements.full_name.value = d.full_name;
+      document.getElementById(d.role === 'admin' ? 'enA' : 'enG').checked = true;
+      document.getElementById('enG').disabled = d.self;
+      document.getElementById('enSelf').classList.toggle('d-none', !d.self);
+      M('editNv').show();
+    }));
+    document.querySelectorAll('[data-pw]').forEach((b) => b.addEventListener('click', () => {
+      document.getElementById('pwForm').action = b.dataset.pw;
+      document.getElementById('pwWho').textContent = b.dataset.who;
+      document.getElementById('pwInput').value = '';
+      M('pwModal').show();
+    }));
+    // Mật khẩu tạm 8 ký tự, bỏ các ký tự dễ nhầm (0/O, 1/l/I)
+    document.getElementById('pwGen').addEventListener('click', () => {
+      const cs = 'abcdefghjkmnpqrstuvwxyz23456789';
+      document.getElementById('pwInput').value = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => cs[x % cs.length]).join('');
+    });
+  })();
+</script>
+<%- include('../partials/bottom') %>

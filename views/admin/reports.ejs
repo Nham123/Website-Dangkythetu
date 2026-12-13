@@ -1,0 +1,170 @@
+<%- include('../partials/top') %>
+<%
+  const today = u.todayStr();
+  const ranges = [
+    ['7 ngày', u.addDays(today, -6), today],
+    ['30 ngày', u.addDays(today, -29), today],
+    ['Tháng này', today.slice(0, 8) + '01', today],
+  ];
+  const sum = (arr, k) => arr.reduce((s, r) => s + (r[k] || 0), 0);
+  const totalIn = sum(byDay, 'i'), totalOut = sum(byDay, 'o'), totalDenied = sum(byDay, 'x');
+  const activeDays = byDay.filter((d) => d.i > 0).length;
+  const peak = byHour.reduce((a, b) => (b.i + b.o > (a ? a.i + a.o : -1) ? b : a), null);
+  const manualRate = manual.total ? (((manual.mi || 0) + (manual.mo || 0)) / (manual.total * 2)) * 100 : 0;
+  const ticketTotal = tickets.active + tickets.expiring + tickets.expired + tickets.waiting;
+  const deniedMax = Math.max(1, ...denied.map((d) => d.n));
+  const incMax = Math.max(1, ...incidents.map((i) => i.n));
+  const trial = (lane, action) => trials.find((t) => t.lane === lane && t.action === action);
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Báo cáo hoạt động nhà xe</h1>
+      <div class="panel-sub">Từ <b><%= u.fmtDate(from) %></b> đến <b><%= u.fmtDate(to) %></b> · số liệu vé tháng tính đến hôm nay</div>
+    </div>
+    <form class="d-flex flex-wrap gap-2 align-items-center no-print">
+      <div class="seg-tabs">
+        <% ranges.forEach(([l, f, t]) => { %><a href="?from=<%= f %>&to=<%= t %>" class="<%= from === f && to === t ? 'active' : '' %>"><%= l %></a><% }) %>
+      </div>
+      <div class="date-range"><input type="date" name="from" value="<%= from %>"><i class="bi bi-arrow-right"></i><input type="date" name="to" value="<%= to %>"><button class="btn btn-sm btn-primary">Xem</button></div>
+      <button type="button" class="btn btn-light btn-sm" onclick="print()" title="In báo cáo"><i class="bi bi-printer"></i> In</button>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [
+      ['box-arrow-in-right', 'ic-blue', totalIn.toLocaleString('vi-VN'), 'Lượt xe vào', `${totalOut.toLocaleString('vi-VN')} lượt ra`],
+      ['calendar-week', 'ic-violet', activeDays ? Math.round(totalIn / activeDays) : 0, 'Lượt vào / ngày', `trung bình ${activeDays} ngày có xe`],
+      ['clock-history', 'ic-amber', peak ? peak.h + 'h' : '—', 'Giờ cao điểm', peak ? `${peak.i + peak.o} lượt trong khung giờ` : 'chưa có dữ liệu'],
+      ['hand-index', manualRate > 5 ? 'ic-red' : 'ic-green', manualRate.toFixed(1) + '%', 'Tỉ lệ xử lý thủ công', `${(manual.mi || 0) + (manual.mo || 0)} lượt · ${totalDenied} bị từ chối`],
+    ].forEach(k => { %>
+      <div class="col-6 col-xl-3"><div class="card kpi-card">
+        <div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+        <div class="min-w-0"><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div><div class="kpi-s"><%= k[4] %></div></div>
+      </div></div>
+    <% }) %>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-xl-8">
+      <div class="card h-100">
+        <div class="card-header"><div class="panel-title">Lượt xe theo khung giờ</div><div class="panel-sub">Cột đậm là khung cao điểm đã quan sát: 7h, 12h–13h, 17h</div></div>
+        <div class="card-body"><canvas id="cHour" height="110"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header"><div class="panel-title">Tình trạng vé tháng</div><div class="panel-sub">Tổng <%= ticketTotal %> hồ sơ đang theo dõi</div></div>
+        <div class="card-body d-flex flex-column">
+          <div class="donut-wrap"><canvas id="cTicket"></canvas><div class="donut-center"><b><%= tickets.active + tickets.expiring %></b><span>vé còn hạn</span></div></div>
+          <div class="legend-list mt-3">
+            <% [['#16a34a', 'Còn hạn', tickets.active, 'active'], ['#f0a20e', 'Sắp hết hạn', tickets.expiring, 'expiring'], ['#dc2626', 'Hết hạn chưa gia hạn', tickets.expired, 'expired'], ['#94a3b8', 'Chờ duyệt / nhận thẻ', tickets.waiting, 'pending']].forEach(l => { %>
+              <a href="/quan-tri/ho-so?status=<%= l[3] %>"><span class="dot" style="background:<%= l[0] %>"></span><%= l[1] %><b><%= l[2] %></b></a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-xl-6">
+      <div class="card h-100">
+        <div class="card-header"><div class="panel-title">Lượt ra vào theo ngày</div></div>
+        <div class="card-body"><canvas id="cDay" height="150"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div><div class="panel-title">Doanh thu 6 tháng gần nhất</div><div class="panel-sub">Tổng thực thu <%= u.fmtMoney(sum(revenue, 'monthly') + sum(revenue, 'deposit') + sum(revenue, 'refund')) %></div></div>
+          <a href="/quan-tri/thu-phi" class="btn btn-sm btn-light">Đối soát <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="card-body"><canvas id="cRev" height="150"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header"><div class="panel-title">Lượt quẹt bị từ chối / bỏ qua</div></div>
+        <div class="card-body bar-list">
+          <% if (!denied.length) { %><div class="text-secondary small">Không có.</div><% } %>
+          <% denied.forEach(d => { const label = d.reason && d.reason.startsWith('Quẹt lặp') ? 'Quẹt lặp (chống trừ trùng)' : (d.reason || 'Khác'); %>
+            <div class="bl-row"><div class="bl-top"><span><%= label %></span><b><%= d.n %></b></div><div class="bl-bar"><span style="width:<%= (d.n / deniedMax) * 100 %>%;background:#ef4444"></span></div></div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Sự cố theo loại</div><a href="/bao-ve/su-co" class="small">Xem sự cố</a></div>
+        <div class="card-body bar-list">
+          <% if (!incidents.length) { %><div class="text-secondary small">Không có.</div><% } %>
+          <% incidents.forEach(i => { %>
+            <div class="bl-row"><div class="bl-top"><span><%= u.INCIDENT_TYPES[i.type] %><% if (i.open) { %> <span class="badge text-bg-warning"><%= i.open %> mở</span><% } %></span><b><%= i.n %></b></div>
+              <div class="bl-bar"><span style="width:<%= (i.n / incMax) * 100 %>%;background:#f0a20e"></span></div></div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">So sánh 2 luồng (bấm giờ)</div><a href="/quan-tri/thu-nghiem" class="small">Chi tiết</a></div>
+        <div class="card-body">
+          <% if (!trials.length) { %><div class="text-secondary small">Chưa có dữ liệu thử nghiệm. Vào <a href="/quan-tri/thu-nghiem">Thử nghiệm bấm giờ</a> để đo.</div><% } %>
+          <% [['vao', 'Gửi xe (vào)'], ['ra', 'Lấy xe (ra)']].forEach(([a, l]) => { const t1 = trial('the_tu', a), t2 = trial('ve_giay', a); if (!t1 && !t2) return; const max = Math.max(t1 ? t1.avg : 0, t2 ? t2.avg : 0, 1); %>
+            <div class="cmp mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1"><span class="fw-semibold small"><%= l %></span>
+                <% if (t1 && t2 && t2.avg > 0) { %><span class="badge text-bg-success">nhanh hơn <%= Math.round((1 - t1.avg / t2.avg) * 100) %>%</span><% } %></div>
+              <div class="cmp-row"><span>Thẻ từ</span><div class="bl-bar"><span style="width:<%= t1 ? (t1.avg / max) * 100 : 0 %>%;background:var(--ued-blue)"></span></div><b><%= t1 ? t1.avg.toFixed(1) + ' s' : '—' %></b></div>
+              <div class="cmp-row"><span>Vé giấy</span><div class="bl-bar"><span style="width:<%= t2 ? (t2.avg / max) * 100 : 0 %>%;background:#94a3b8"></span></div><b><%= t2 ? t2.avg.toFixed(1) + ' s' : '—' %></b></div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script>
+  const byHour = <%- JSON.stringify(byHour) %>, byDay = <%- JSON.stringify(byDay) %>, rev = <%- JSON.stringify(revenue) %>;
+  Chart.defaults.font.family = 'Roboto, system-ui, sans-serif';
+  // Điện thoại: biểu đồ cao hơn cho dễ đọc
+  if (innerWidth < 576) document.querySelectorAll('canvas[height]').forEach((c) => { c.height = 240; });
+  Chart.defaults.color = '#6b7a8c';
+  const grid = { color: '#eef2f7' };
+  const legend = { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } };
+  const money = (v) => new Intl.NumberFormat('vi-VN').format(v);
+  const hours = Array.from({ length: 15 }, (_, i) => i + 6);
+  const gh = (h, k) => (byHour.find((r) => r.h === h) || {})[k] || 0;
+  const peakH = [7, 12, 13, 17];
+  new Chart(cHour, { type: 'bar',
+    data: { labels: hours.map((h) => h + 'h'), datasets: [
+      { label: 'Vào', data: hours.map((h) => gh(h, 'i')), backgroundColor: hours.map((h) => peakH.includes(h) ? '#054fa8' : '#8bb8e2'), borderRadius: 6, maxBarThickness: 26 },
+      { label: 'Ra', data: hours.map((h) => gh(h, 'o')), backgroundColor: hours.map((h) => peakH.includes(h) ? '#c9bb00' : '#efe68a'), borderRadius: 6, maxBarThickness: 26 }] },
+    options: { plugins: { legend }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid } } } });
+
+  new Chart(cTicket, { type: 'doughnut',
+    data: { labels: ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Chờ duyệt / nhận thẻ'],
+      datasets: [{ data: [<%= tickets.active %>, <%= tickets.expiring %>, <%= tickets.expired %>, <%= tickets.waiting %>], backgroundColor: ['#16a34a', '#f0a20e', '#dc2626', '#94a3b8'], borderWidth: 3, borderColor: '#fff' }] },
+    options: { cutout: '72%', plugins: { legend: { display: false } }, maintainAspectRatio: false } });
+
+  const fill = 'rgba(30,115,190,.12)';
+  new Chart(cDay, { type: 'line',
+    data: { labels: byDay.map((d) => d.d.slice(8, 10) + '/' + d.d.slice(5, 7)), datasets: [
+      { label: 'Vào', data: byDay.map((d) => d.i), borderColor: '#1e73be', backgroundColor: fill, fill: true, tension: .35, pointRadius: 2, borderWidth: 3, order: 2 },
+      { label: 'Ra', data: byDay.map((d) => d.o), borderColor: '#e0b800', backgroundColor: '#e0b800', borderDash: [7, 5], borderWidth: 2.5, tension: .35, pointRadius: 0, order: 0 },
+      { label: 'Từ chối', data: byDay.map((d) => d.x), borderColor: '#dc2626', backgroundColor: '#dc2626', tension: .35, pointRadius: 2 }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid } } } });
+
+  new Chart(cRev, { type: 'bar',
+    data: { labels: rev.map((r) => 'T' + Number(r.m.slice(5)) + '/' + r.m.slice(2, 4)), datasets: [
+      { label: 'Phí tháng', data: rev.map((r) => r.monthly), backgroundColor: '#1e73be', stack: 's', borderRadius: 4, maxBarThickness: 40 },
+      { label: 'Cọc thẻ', data: rev.map((r) => r.deposit), backgroundColor: '#8bb8e2', stack: 's', borderRadius: 4, maxBarThickness: 40 },
+      { label: 'Hoàn cọc', data: rev.map((r) => r.refund), backgroundColor: '#f0a20e', stack: 's', borderRadius: 4, maxBarThickness: 40 }] },
+    options: { plugins: { legend, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + money(c.raw) + ' đ' } } },
+      scales: { x: { grid: { display: false } }, y: { grid, ticks: { callback: (v) => (v / 1000).toLocaleString('vi-VN') + 'k' } } } } });
+</script>
+<%- include('../partials/bottom') %>

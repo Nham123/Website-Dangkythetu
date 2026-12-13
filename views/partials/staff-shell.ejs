@@ -1,0 +1,92 @@
+<%
+  // Khung giao diện khu nhân viên: sidebar bên trái + thanh trên
+  const isAdmin = user && user.role === 'admin';
+  const nc = typeof navCounts !== 'undefined' && navCounts ? navCounts : {};
+  // [đường dẫn, biểu tượng, nhãn, khớp chính xác, số đếm, màu số đếm]
+  const sections = isAdmin ? [
+    ['Tổng quan', [['/quan-tri', 'grid-1x2', 'Bảng điều khiển', true]]],
+    ['Vé tháng', [
+      ['/quan-tri/ho-so', 'person-vcard', 'Hồ sơ đăng ký', false, nc.waiting, 'gold'],
+      ['/quan-tri/the', 'credit-card-2-front', 'Thẻ từ RFID'],
+      ['/quan-tri/thu-phi', 'cash-coin', 'Thu phí & đối soát'],
+    ]],
+    ['Vận hành nhà xe', [
+      ['/bao-ve', 'upc-scan', 'Cổng quẹt thẻ', true],
+      ['/bao-ve/thu-cong', 'hand-index', 'Xử lý thủ công'],
+      ['/bao-ve/trong-bai', 'p-square', 'Xe trong bãi', false, nc.inLot, 'blue'],
+      ['/quan-tri/ra-vao', 'arrow-left-right', 'Lượt ra vào'],
+      ['/bao-ve/su-co', 'exclamation-triangle', 'Sự cố', false, nc.openIncidents, 'red'],
+    ]],
+    ['Phân tích', [
+      ['/quan-tri/bao-cao', 'bar-chart-line', 'Báo cáo thống kê'],
+      ['/quan-tri/thu-nghiem', 'stopwatch', 'Thử nghiệm bấm giờ'],
+    ]],
+    ['Hệ thống', [['/quan-tri/tai-khoan', 'people', 'Tài khoản'], ['/quan-tri/cai-dat', 'gear', 'Cài đặt']]],
+  ] : [
+    ['Ca trực', [
+      ['/bao-ve', 'upc-scan', 'Cổng quẹt thẻ', true],
+      ['/bao-ve/thu-cong', 'hand-index', 'Xử lý thủ công'],
+      ['/bao-ve/trong-bai', 'p-square', 'Xe trong bãi', false, nc.inLot, 'blue'],
+      ['/bao-ve/su-co', 'exclamation-triangle', 'Sự cố', false, nc.openIncidents, 'red'],
+    ]],
+  ];
+  const on = (href, exact) => (exact ? path === href : path === href || path.startsWith(href + '/'));
+  let crumb = '';
+  sections.forEach(([sec, items]) => items.forEach((it) => { if (!crumb && on(it[0], it[3])) crumb = sec; }));
+  const roleLabel = isAdmin ? 'Quản lý nhà xe' : 'Bảo vệ';
+%>
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar">
+    <a class="sb-brand" href="<%= isAdmin ? '/quan-tri' : '/bao-ve' %>">
+      <img src="<%= logo %>" alt="">
+      <div>
+        <div class="sb-title">Nhà xe thẻ từ</div>
+        <div class="sb-sub">ĐHSP · ĐH Đà Nẵng</div>
+      </div>
+    </a>
+    <nav class="sb-nav">
+      <% sections.forEach(([sec, items]) => { %>
+        <div class="sb-section"><%= sec %></div>
+        <% items.forEach(([href, icon, label, exact, count, color]) => { %>
+          <a class="sb-link <%= on(href, exact) ? 'active' : '' %>" href="<%= href %>">
+            <i class="bi bi-<%= icon %>"></i><span><%= label %></span>
+            <% if (count) { %><span class="sb-badge <%= color %>"><%= count %></span><% } %>
+          </a>
+        <% }) %>
+      <% }) %>
+      <div class="sb-section">Liên kết</div>
+      <a class="sb-link" href="/" target="_blank"><i class="bi bi-box-arrow-up-right"></i><span>Trang sinh viên</span></a>
+    </nav>
+    <% if (user) { %>
+      <div class="sb-user">
+        <div class="sb-avatar"><i class="bi bi-<%= isAdmin ? 'person-gear' : 'shield-check' %>"></i></div>
+        <div class="sb-user-info">
+          <div class="name"><%= user.name %></div>
+          <div class="role"><%= roleLabel %> · <%= user.username %></div>
+        </div>
+        <a href="/dang-xuat" class="sb-logout" title="Đăng xuất"><i class="bi bi-box-arrow-right"></i></a>
+      </div>
+    <% } %>
+  </aside>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="tb-btn d-lg-none" id="sbToggle" aria-label="Mở menu"><i class="bi bi-list"></i></button>
+      <div class="tb-crumb">
+        <span class="text-secondary"><%= isAdmin ? 'Quản trị' : 'Bảo vệ' %><%= crumb ? ' / ' + crumb : '' %></span>
+        <div class="tb-title"><%= title %></div>
+      </div>
+      <% if (isAdmin) { %>
+        <form class="tb-search d-none d-md-flex" action="/quan-tri/ho-so" method="get">
+          <i class="bi bi-search"></i>
+          <input name="q" placeholder="Tìm MSSV, họ tên, biển số…" autocomplete="off">
+        </form>
+      <% } %>
+      <div class="tb-date d-none d-xl-block"><i class="bi bi-calendar3"></i> <%= u.fmtDate(u.todayStr()) %></div>
+      <% if (!on('/bao-ve', true)) { %>
+        <a href="/bao-ve" class="btn btn-primary btn-sm tb-cta"><i class="bi bi-upc-scan"></i><span class="d-none d-sm-inline"> Mở cổng</span></a>
+      <% } %>
+    </header>
+    <main class="app-content">
+<%- include('flash') %>

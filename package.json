@@ -1,0 +1,26 @@
+{
+  "name": "nhaxe-rfid-ued",
+  "version": "1.0.0",
+  "description": "Website đăng ký vé tháng và kiểm soát xe ra vào bằng thẻ từ RFID – Trường ĐHSP, ĐH Đà Nẵng (đồ án nhóm 03)",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed:demo": "node src/seed-demo.js",
+    "reset": "node src/reset.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "chart.js": "^4.6.3",
+    "ejs": "^7.0.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  }
+}

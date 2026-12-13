@@ -1,0 +1,39 @@
+<%# Thông tin sản phẩm dự thi kết thúc học phần và nhóm thực hiện (mở từ nút trên thanh đầu trang) %>
+<%
+  const initials = (n) => n.trim().split(/\s+/).slice(-1)[0][0].toUpperCase();
+%>
+<div class="modal fade" id="teamModal" tabindex="-1" aria-labelledby="teamTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content team-modal">
+      <div class="tm-head">
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        <img src="<%= logo %>" alt="Logo Trường Đại học Sư phạm">
+        <div class="tm-org">
+          <span>Đại học Đà Nẵng · Trường Đại học Sư phạm</span>
+          <b><%= project.faculty %></b>
+        </div>
+      </div>
+      <div class="modal-body tm-body">
+        <span class="tm-tag"><i class="bi bi-award"></i> Sản phẩm thi kết thúc học phần</span>
+        <h2 class="tm-title" id="teamTitle"><%= project.title %></h2>
+
+        <div class="tm-info">
+          <div><i class="bi bi-journal-bookmark"></i><span>Học phần</span><b><%= project.course %></b></div>
+          <div><i class="bi bi-person-workspace"></i><span>Giảng viên phụ trách</span><b><%= project.lecturer %></b></div>
+          <div><i class="bi bi-mortarboard"></i><span>Lớp</span><b><%= project.className %></b></div>
+          <div><i class="bi bi-people"></i><span>Nhóm thực hiện</span><b><%= project.group %></b></div>
+        </div>
+
+        <div class="tm-label">Sinh viên thực hiện <em><%= project.members.length %> thành viên</em></div>
+        <ol class="tm-members">
+          <% project.members.forEach((m, i) => { %>
+            <li><span class="tm-av"><%= initials(m) %></span><span class="tm-no"><%= String(i + 1).padStart(2, '0') %></span><b><%= m %></b></li>
+          <% }) %>
+        </ol>
+      </div>
+      <div class="tm-foot">
+        <i class="bi bi-info-circle"></i> Website là sản phẩm nguyên mẫu phục vụ học tập, không phải hệ thống chính thức của Nhà trường. Dữ liệu sinh viên trong bản demo là dữ liệu giả.
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,177 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
+<%
+  const f = p.f;
+  const isEmail = p.channel === 'email';
+  const sentTime = new Date(p.sentAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+%>
+<section class="reg-hero slim">
+  <div class="container">
+    <nav class="reg-crumb"><a href="/">Trang chủ</a><i class="bi bi-chevron-right"></i><a href="/dang-ky/sua">Đăng ký vé tháng</a><i class="bi bi-chevron-right"></i><span>Xác nhận OTP</span></nav>
+    <div class="row align-items-end g-3">
+      <div class="col-lg-6">
+        <span class="reg-kicker"><i class="bi bi-shield-lock"></i> Bước 2 · Xác minh liên hệ</span>
+        <h1>Xác nhận mã OTP</h1>
+        <p class="mb-0">Để chắc chắn số điện thoại / email là của bạn trước khi gửi hồ sơ.</p>
+      </div>
+      <div class="col-lg-6">
+        <ol class="reg-steps">
+          <li class="done"><span><i class="bi bi-check-lg"></i></span>Điền phiếu</li>
+          <li class="on"><span>2</span>Xác nhận OTP</li>
+          <li><span>3</span>Chờ duyệt</li>
+          <li><span>4</span>Nhận thẻ</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container reg-wrap">
+  <div class="row g-4 otp-row">
+    <div class="col-lg-7">
+      <form method="post" action="/dang-ky/xac-nhan" class="otp-card" id="otpForm" autocomplete="off">
+        <div class="otp-ic"><i class="bi bi-<%= isEmail ? 'envelope-at' : 'phone' %>"></i></div>
+        <h2>Nhập mã 6 số</h2>
+        <p class="otp-sub">Mã đã gửi qua <b><%= isEmail ? 'email' : 'SMS' %></b> tới <b class="text-nowrap"><%= masked %></b></p>
+
+        <% if (error) { %><div class="reg-alert"><i class="bi bi-exclamation-octagon-fill"></i><div><%= error %></div></div><% } %>
+
+        <div class="otp-boxes" id="otpBoxes">
+          <% for (let i = 0; i < 6; i++) { %><input inputmode="numeric" maxlength="1" aria-label="Chữ số <%= i + 1 %>" <%= i === 0 ? 'autofocus' : '' %>><% } %>
+        </div>
+        <input type="hidden" name="code" id="otpCode">
+
+        <div class="otp-timer" id="otpTimer" data-left="<%= expiresIn %>"><i class="bi bi-clock"></i> Mã hết hạn sau <b id="otpLeft">--:--</b></div>
+
+        <button class="btn btn-primary btn-lg reg-submit w-100" id="otpSubmit" disabled><i class="bi bi-check2-circle"></i> Xác nhận & gửi hồ sơ</button>
+
+        <div class="otp-links">
+          <span>Chưa nhận được mã?</span>
+          <button type="submit" form="resendForm" class="btn btn-link p-0" id="resendBtn" data-wait="<%= resendIn %>" <%= sendsLeft <= 0 ? 'disabled' : '' %>>Gửi lại mã</button>
+          <% if (isEmail) { %>
+            <span class="sep">·</span><button type="submit" form="smsForm" class="btn btn-link p-0">Nhận qua SMS</button>
+          <% } else if (canEmail) { %>
+            <span class="sep">·</span><button type="submit" form="emailForm" class="btn btn-link p-0">Nhận qua email nhà trường</button>
+          <% } %>
+        </div>
+        <div class="otp-foot">
+          <a href="/dang-ky/sua"><i class="bi bi-pencil"></i> Sửa lại thông tin</a>
+          <span><%= triesLeft %> lần thử · còn <%= sendsLeft %> lần gửi lại</span>
+        </div>
+      </form>
+      <form method="post" action="/dang-ky/gui-lai" id="resendForm"></form>
+      <form method="post" action="/dang-ky/gui-lai" id="smsForm"><input type="hidden" name="channel" value="sms"></form>
+      <form method="post" action="/dang-ky/gui-lai" id="emailForm"><input type="hidden" name="channel" value="email"></form>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-3">
+      <div class="sim-box">
+        <div class="sim-label"><i class="bi bi-cpu"></i> Mô phỏng · bản demo không gửi SMS / email thật</div>
+        <% if (isEmail) { %>
+          <div class="sim-mail" id="simMsg">
+            <div class="sm-bar"><span></span><span></span><span></span><b>Hộp thư · <%= masked %></b></div>
+            <div class="sm-head">
+              <div class="sm-from"><span class="sm-av"><i class="bi bi-p-square-fill"></i></span><div><b>Nhà xe ĐHSP Đà Nẵng</b><small>tới <%= p.target %> · <%= sentTime %></small></div></div>
+              <div class="sm-subj">Mã xác nhận đăng ký vé tháng nhà xe</div>
+            </div>
+            <div class="sm-body">
+              <p>Chào <b><%= f.full_name.toUpperCase() %></b>,</p>
+              <p>Mã xác nhận đăng ký vé tháng của bạn là:</p>
+              <button type="button" class="sim-code" data-code="<%= p.otp %>" title="Bấm để điền vào ô nhập"><%= p.otp %></button>
+              <p class="small text-secondary mb-0">Mã có hiệu lực 5 phút. Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên nhà trường.</p>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="sim-phone">
+            <div class="sp-notch"></div>
+            <div class="sp-time"><%= sentTime %></div>
+            <div class="sp-date"><%= new Date(p.sentAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }) %></div>
+            <div class="sp-notif" id="simMsg">
+              <div class="sp-app"><span><i class="bi bi-chat-dots-fill"></i></span><b>Tin nhắn</b><em>bây giờ</em></div>
+              <div class="sp-sender">DHSP-NhaXe</div>
+              <div class="sp-text">Ma xac nhan dang ky ve thang nha xe DHSP cua ban la <button type="button" class="sim-code inline" data-code="<%= p.otp %>" title="Bấm để điền vào ô nhập"><%= p.otp %></button>. Hieu luc 5 phut. Khong chia se ma nay cho bat ky ai.</div>
+            </div>
+            <div class="sp-to">Gửi tới <%= masked %></div>
+          </div>
+        <% } %>
+        <div class="sim-hint"><i class="bi bi-hand-index"></i> Bấm vào mã để điền tự động.</div>
+      </div>
+
+      <div class="side-box flex-grow-1">
+        <div class="side-label mb-2">Hồ sơ sẽ được gửi</div>
+        <div class="otp-sum">
+          <div><span>Họ tên</span><b><%= f.full_name.toUpperCase() %></b></div>
+          <div><span>MSSV</span><b><%= f.mssv %></b></div>
+          <div><span>Lớp · Khoa</span><b><%= f.class_name.toUpperCase() %> · <%= f.faculty.replace(/^Khoa /, '') %></b></div>
+          <div><span>Phương tiện</span><b><%= f.vehicle_type %><%= p.key !== 'XEDAP' ? ' · ' + u.formatPlate(f.plate) : '' %></b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const boxes = [...document.querySelectorAll('#otpBoxes input')];
+    const code = document.getElementById('otpCode'), submit = document.getElementById('otpSubmit');
+    let expired = false;
+    const sync = () => {
+      code.value = boxes.map((b) => b.value).join('');
+      submit.disabled = expired || code.value.length !== 6;
+      boxes.forEach((b) => b.classList.toggle('filled', !!b.value));
+    };
+    const fill = (digits, from = 0) => {
+      digits.replace(/\D/g, '').slice(0, 6 - from).split('').forEach((d, i) => { boxes[from + i].value = d; });
+      const next = boxes.find((b) => !b.value) || boxes[5];
+      next.focus(); sync();
+    };
+    boxes.forEach((b, i) => {
+      b.addEventListener('input', () => {
+        const v = b.value.replace(/\D/g, '');
+        if (v.length > 1) return fill(v, i);
+        b.value = v; if (v && i < 5) boxes[i + 1].focus(); sync();
+        if (code.value.length === 6 && !expired) document.getElementById('otpForm').requestSubmit();
+      });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); sync(); }
+        if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+        if (e.key === 'ArrowRight' && i < 5) boxes[i + 1].focus();
+      });
+      b.addEventListener('paste', (e) => { e.preventDefault(); fill((e.clipboardData || window.clipboardData).getData('text'), 0); });
+      b.addEventListener('focus', () => b.select());
+    });
+    // Bấm mã trong khung mô phỏng để điền
+    document.querySelectorAll('.sim-code').forEach((c) => c.addEventListener('click', () => {
+      boxes.forEach((b) => { b.value = ''; });
+      fill(c.dataset.code, 0);
+      if (!expired) setTimeout(() => document.getElementById('otpForm').requestSubmit(), 350);
+    }));
+    document.getElementById('otpForm').addEventListener('submit', () => {
+      submit.disabled = true; submit.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xác nhận…';
+    });
+
+    // Đếm ngược hết hạn mã
+    const t = document.getElementById('otpTimer'), lbl = document.getElementById('otpLeft');
+    let left = +t.dataset.left;
+    const tick = () => {
+      if (left <= 0) { expired = true; t.classList.add('over'); t.innerHTML = '<i class="bi bi-exclamation-circle"></i> Mã đã hết hạn. Hãy bấm <b>Gửi lại mã</b>.'; sync(); return; }
+      lbl.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      if (left <= 60) t.classList.add('soon');
+      left -= 1; setTimeout(tick, 1000);
+    };
+    tick();
+
+    // Chờ 60 giây mới cho gửi lại
+    const rb = document.getElementById('resendBtn');
+    let wait = +rb.dataset.wait;
+    if (!rb.disabled && wait > 0) {
+      rb.disabled = true;
+      const w = () => {
+        if (wait <= 0) { rb.disabled = false; rb.textContent = 'Gửi lại mã'; return; }
+        rb.textContent = `Gửi lại mã (${wait}s)`; wait -= 1; setTimeout(w, 1000);
+      };
+      w();
+    }
+
+  })();
+</script>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,73 @@
+<%- include('../partials/top') %>
+<%
+  const reasonIcon = { forgot_card: 'person-x', lost_card: 'credit-card-2-back', card_error: 'credit-card', reader_error: 'upc-scan', power_outage: 'lightning', other: 'three-dots' };
+%>
+<div class="container-fluid">
+  <div class="manual-hero mb-3">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-5">
+        <h1><i class="bi bi-hand-index"></i> Xử lý thủ công</h1>
+        <p>Dùng khi sinh viên <b>quên thẻ, mất thẻ, thẻ hỏng</b>, hoặc <b>đầu đọc lỗi, mất điện, mất mạng</b>. Đối chiếu thẻ sinh viên và xe thực tế rồi cho qua. Mọi lượt đều được ghi vào sự cố.</p>
+      </div>
+      <div class="col-lg-7">
+        <form method="get" class="big-search">
+          <i class="bi bi-search"></i>
+          <input name="q" value="<%= q %>" placeholder="Nhập MSSV, họ tên hoặc biển số…" autofocus autocomplete="off">
+          <button class="btn btn-primary">Tìm</button>
+        </form>
+        <div class="manual-steps">
+          <span><b>1</b> Tìm vé tháng</span><i class="bi bi-chevron-right"></i>
+          <span><b>2</b> Xem thẻ SV + biển số</span><i class="bi bi-chevron-right"></i>
+          <span><b>3</b> Chọn lý do, cho qua</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if (!q) { %>
+    <div class="empty-state"><i class="bi bi-search"></i><b>Nhập thông tin để tìm vé tháng</b><span>Có thể gõ một phần, ví dụ 4 số cuối biển số hoặc tên.</span></div>
+  <% } else if (!rows.length) { %>
+    <div class="empty-state warn"><i class="bi bi-exclamation-triangle"></i><b>Không tìm thấy vé tháng phù hợp với “<%= q %>”</b><span>Nếu sinh viên không có vé tháng, hướng dẫn đi <b>Luồng 2 (vé giấy)</b>.</span></div>
+  <% } else { %>
+    <div class="small text-secondary mb-2">Tìm thấy <b><%= rows.length %></b> vé tháng cho “<%= q %>”</div>
+  <% } %>
+
+  <div class="row g-3">
+    <% rows.forEach(r => { const st = u.ticketState(r, settings.expiring_days); const pm = (r.plate || '').match(/^(\d{2})-?([A-ZĐ]{1,2}\d{0,2})[- ]([\d.]+)$/); const canIn = r.status === 'active'; %>
+      <div class="col-xl-6">
+        <form method="post" action="/bao-ve/thu-cong" class="card manual-card h-100 <%= r.open_in ? 'is-in' : '' %>">
+          <input type="hidden" name="registration_id" value="<%= r.id %>">
+          <input type="hidden" name="q" value="<%= q %>">
+          <div class="mc-top">
+            <div class="flex-grow-1 min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2"><span class="mc-name"><%= r.full_name %></span><span class="badge text-bg-<%= st.cls %>"><%= st.label %></span></div>
+              <div class="small text-secondary mt-1">MSSV <b class="text-dark"><%= r.mssv %></b> · <%= r.class_name %> · <%= r.faculty %></div>
+              <div class="small mt-2"><i class="bi bi-calendar-check text-secondary"></i> Hạn vé <b><%= u.fmtDate(r.expires_on) %></b>
+                · <% if (r.open_in) { %><span class="text-primary fw-semibold"><i class="bi bi-p-square-fill"></i> Trong bãi từ <%= r.open_in.slice(11, 16) %></span><% } else { %><span class="text-secondary">Xe không ở trong bãi</span><% } %></div>
+            </div>
+            <div class="text-center">
+              <% if (pm) { %><div class="plate-lg"><div><%= pm[1] %>-<%= pm[2] %></div><div><%= pm[3] %></div></div><% } else { %><div class="plate-lg single"><%= r.plate %></div><% } %>
+              <div class="small text-secondary mt-1"><%= r.vehicle_type %><%= r.vehicle_desc ? ' · ' + r.vehicle_desc : '' %></div>
+            </div>
+          </div>
+          <div class="mc-body">
+            <div class="sw-label">Lý do xử lý thủ công</div>
+            <div class="reason-pick">
+              <% MANUAL_REASONS.forEach((k, i) => { %>
+                <input type="radio" class="btn-check" name="reason" id="r<%= r.id %>_<%= k %>" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>>
+                <label for="r<%= r.id %>_<%= k %>"><i class="bi bi-<%= reasonIcon[k] || 'dot' %>"></i> <%= INCIDENT_TYPES[k] %></label>
+              <% }) %>
+            </div>
+            <input name="note" class="form-control form-control-sm mt-2" placeholder="Ghi chú (đã xem thẻ SV, xe khớp biển số…)">
+          </div>
+          <div class="mc-actions">
+            <button name="action" value="in" class="btn btn-success <%= r.open_in ? 'btn-soft' : '' %>" <%= canIn ? '' : 'disabled' %>><i class="bi bi-box-arrow-in-right"></i> Cho VÀO</button>
+            <button name="action" value="out" class="btn btn-danger <%= r.open_in ? '' : 'btn-soft' %>"><i class="bi bi-box-arrow-right"></i> Cho RA</button>
+          </div>
+          <% if (!canIn) { %><div class="mc-note"><i class="bi bi-info-circle"></i> Hồ sơ chưa nhận thẻ nên không thể cho vào bằng vé tháng.</div><% } %>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

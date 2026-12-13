@@ -1,0 +1,109 @@
+<%- include('../partials/top') %>
+<% const initials = (n) => n.split(' ').filter(Boolean).slice(-2).map((w) => w[0]).join(''); %>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Cài đặt hệ thống</h1>
+      <div class="panel-sub">Mức phí, quy tắc tại cổng, thiết bị ESP32 và tài khoản nhân viên.</div>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-xl-7 detail-col">
+      <form method="post" action="/quan-tri/cai-dat" class="card">
+        <div class="set-sec">
+          <div class="set-head"><span class="kpi-ic ic-green"><i class="bi bi-cash-coin"></i></span><div><div class="panel-title">Mức phí</div><div class="panel-sub">Áp dụng cho các lần thu tiếp theo, không đổi các khoản đã thu.</div></div></div>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="fMon">Phí gửi xe / tháng</label>
+              <div class="input-group"><input type="number" name="monthly_fee" id="fMon" value="<%= settings.monthly_fee %>" class="form-control fee-in" min="1000" step="1000" required><span class="input-group-text">đ</span></div>
+              <div class="form-text">Thu khi nhận vé và mỗi lần gia hạn.</div></div>
+            <div class="col-md-4"><label class="form-label" for="fDep">Cọc thẻ từ nhà xe</label>
+              <div class="input-group"><input type="number" name="deposit_fee" id="fDep" value="<%= settings.deposit_fee %>" class="form-control fee-in" min="0" step="1000" required><span class="input-group-text">đ</span></div>
+              <div class="form-text">Hoàn lại khi sinh viên trả thẻ.</div></div>
+            <div class="col-md-4"><label class="form-label" for="fStu">Cọc khi dùng thẻ SV</label>
+              <div class="input-group"><input type="number" name="student_deposit_fee" id="fStu" value="<%= settings.student_deposit_fee %>" class="form-control fee-in" min="0" step="1000" required><span class="input-group-text">đ</span></div>
+              <div class="form-text">Để 0 là miễn cọc.</div></div>
+          </div>
+          <div class="fee-matrix mt-3">
+            <div class="fm-row fm-h"><span>Sinh viên đóng</span><span><i class="bi bi-person-vcard"></i> Thẻ sinh viên</span><span><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</span></div>
+            <div class="fm-row"><span>Khi nhận vé (cọc + tháng đầu)</span><b id="fmStu"><%= u.fmtMoney(u.firstFee(settings, 'student').total) %></b><b id="fmRfid"><%= u.fmtMoney(u.firstFee(settings, 'rfid').total) %></b></div>
+            <div class="fm-row"><span>Gia hạn 1 · 3 · 6 tháng</span><b class="fm-renew"><%= [1, 3, 6].map((m) => u.fmtMoney(settings.monthly_fee * m)).join(' · ') %></b></div>
+          </div>
+          <div class="form-text mt-2"><i class="bi bi-info-circle"></i> Mức mới áp dụng cho các lần thu sau khi lưu. Khoản đã thu giữ nguyên, hoàn cọc trả đúng số đã thu.</div>
+        </div>
+        <div class="set-sec">
+          <div class="set-head"><span class="kpi-ic ic-amber"><i class="bi bi-envelope-at"></i></span><div><div class="panel-title">Đăng ký & mã OTP</div><div class="panel-sub">Sinh viên chọn nhận OTP qua email thì email phải thuộc tên miền này.</div></div></div>
+          <label class="form-label" for="fDom">Tên miền email nhà trường</label>
+          <div class="input-group" style="max-width:360px"><span class="input-group-text">…@</span><input name="school_email_domain" id="fDom" value="<%= settings.school_email_domain %>" class="form-control mono" required pattern="[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+"></div>
+        </div>
+        <div class="set-sec">
+          <div class="set-head"><span class="kpi-ic ic-blue"><i class="bi bi-upc-scan"></i></span><div><div class="panel-title">Quy tắc tại cổng</div><div class="panel-sub">Ảnh hưởng tới màn hình quẹt thẻ của bảo vệ.</div></div></div>
+          <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label">Chống quẹt lặp</label><div class="input-group"><input type="number" name="double_scan_seconds" value="<%= settings.double_scan_seconds %>" class="form-control" min="0"><span class="input-group-text">giây</span></div><div class="form-text">Cùng thẻ quẹt lại trong khoảng này sẽ bị bỏ qua.</div></div>
+            <div class="col-sm-6"><label class="form-label">Báo sắp hết hạn trước</label><div class="input-group"><input type="number" name="expiring_days" value="<%= settings.expiring_days %>" class="form-control" min="0"><span class="input-group-text">ngày</span></div><div class="form-text">Cổng hiện màu vàng, danh sách “Sắp hết hạn”.</div></div>
+          </div>
+        </div>
+        <div class="set-sec">
+          <div class="set-head"><span class="kpi-ic ic-violet"><i class="bi bi-cpu"></i></span><div><div class="panel-title">Thiết bị ESP32</div><div class="panel-sub">Khoá để đầu đọc ESP32 + RC522 gọi máy chủ (header <code>X-Device-Key</code>).</div></div></div>
+          <label class="form-label">Khoá thiết bị</label>
+          <div class="input-group">
+            <input name="device_key" id="devKey" type="password" value="<%= settings.device_key %>" class="form-control mono" autocomplete="off">
+            <button type="button" class="btn btn-outline-secondary" id="kShow" title="Hiện / ẩn"><i class="bi bi-eye"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="kCopy" title="Sao chép"><i class="bi bi-clipboard"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="kNew" title="Tạo khoá mới"><i class="bi bi-arrow-repeat"></i></button>
+          </div>
+          <div class="form-text">Chép giá trị này vào biến <code>DEVICE_KEY</code> trong <code>firmware/esp32_gate/esp32_gate.ino</code>. Đổi khoá thì phải nạp lại firmware.</div>
+        </div>
+        <div class="set-foot mt-auto"><span class="small text-secondary" id="dirty"></span><button class="btn btn-primary px-4"><i class="bi bi-check2"></i> Lưu cài đặt</button></div>
+      </form>
+    </div>
+
+    <div class="col-xl-5 detail-col">
+      <div class="card acc-sum">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Tài khoản & phân quyền</div><a href="/quan-tri/tai-khoan" class="btn btn-sm btn-primary"><i class="bi bi-people"></i> Quản lý tài khoản</a></div>
+        <div class="card-body">
+          <div class="acc-rows">
+            <a href="/quan-tri/tai-khoan?tab=nv"><span class="kpi-ic ic-violet"><i class="bi bi-person-gear"></i></span><div><b><%= acc.admins %> quản lý</b><span>Toàn quyền quản trị, cài đặt, báo cáo</span></div><i class="bi bi-chevron-right"></i></a>
+            <a href="/quan-tri/tai-khoan?tab=nv"><span class="kpi-ic ic-green"><i class="bi bi-shield-check"></i></span><div><b><%= acc.guards %> bảo vệ</b><span>Chỉ dùng cổng quẹt thẻ, xử lý thủ công, sự cố</span></div><i class="bi bi-chevron-right"></i></a>
+            <a href="/quan-tri/tai-khoan?tab=sv"><span class="kpi-ic ic-blue"><i class="bi bi-mortarboard"></i></span><div><b><%= acc.students %> sinh viên</b><span><%= acc.verified %> đã xác minh OTP<%= acc.locked ? ` · ${acc.locked} tài khoản đang khoá` : '' %></span></div><i class="bi bi-chevron-right"></i></a>
+          </div>
+        </div>
+      </div>
+      <div class="card sys-card">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Dữ liệu hệ thống</div><span class="small text-secondary">SQLite · <%= (dbSize / 1024 / 1024).toFixed(2) %> MB</span></div>
+        <div class="card-body">
+          <div class="sys-grid">
+            <% [['person-vcard', 'Hồ sơ', sys.regs], ['credit-card-2-front', 'Thẻ từ', sys.cards], ['arrow-left-right', 'Lượt gửi xe', sys.sessions], ['receipt', 'Giao dịch', sys.payments], ['broadcast', 'Lượt quẹt', sys.scans], ['exclamation-triangle', 'Sự cố', sys.incidents]].forEach(([ic, l, v]) => { %>
+              <div><i class="bi bi-<%= ic %>"></i><b><%= v.toLocaleString('vi-VN') %></b><span><%= l %></span></div>
+            <% }) %>
+          </div>
+          <div class="sys-note"><i class="bi bi-hdd"></i><span><b>Sao lưu:</b> dừng máy chủ rồi chép file <code><%= dbFile %></code> sang nơi an toàn.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    // Xem trước tiền sinh viên đóng theo mức phí đang nhập
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
+    const syncFee = () => {
+      const mon = +$('fMon').value || 0, dep = +$('fDep').value || 0, stu = +$('fStu').value || 0;
+      $('fmStu').textContent = fmt(stu + mon);
+      $('fmRfid').textContent = fmt(dep + mon);
+      document.querySelector('.fm-renew').textContent = [1, 3, 6].map((m) => fmt(mon * m)).join(' · ');
+    };
+    document.querySelectorAll('.fee-in').forEach((i) => i.addEventListener('input', syncFee));
+    const key = document.getElementById('devKey');
+    document.getElementById('kShow').onclick = (e) => { const s = key.type === 'password'; key.type = s ? 'text' : 'password'; e.currentTarget.innerHTML = `<i class="bi bi-eye${s ? '-slash' : ''}"></i>`; };
+    document.getElementById('kCopy').onclick = async (e) => { await navigator.clipboard.writeText(key.value); e.currentTarget.innerHTML = '<i class="bi bi-check2"></i>'; };
+    document.getElementById('kNew').onclick = () => {
+      if (!confirm('Tạo khoá mới? Bấm Lưu cài đặt để áp dụng, sau đó nạp lại firmware ESP32.')) return;
+      const b = new Uint8Array(12); crypto.getRandomValues(b); key.value = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); key.type = 'text';
+      key.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const form = dep.form, dirty = document.getElementById('dirty');
+    form.addEventListener('input', () => { dirty.innerHTML = '<i class="bi bi-dot text-warning"></i> Có thay đổi chưa lưu'; });
+  })();
+</script>
+<%- include('../partials/bottom') %>

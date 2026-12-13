@@ -1,0 +1,67 @@
+<%- include('../partials/top') %>
+<%
+  const typeStyle = {
+    lost_card: ['credit-card-2-back', 'ic-red'], forgot_card: ['person-x', 'ic-amber'], card_error: ['credit-card', 'ic-amber'],
+    reader_error: ['upc-scan', 'ic-violet'], power_outage: ['lightning', 'ic-violet'], plate_mismatch: ['exclamation-diamond', 'ic-red'],
+    locked_card_used: ['lock', 'ic-red'], missing_exit: ['box-arrow-right', 'ic-blue'], exit_without_entry: ['box-arrow-in-left', 'ic-blue'], other: ['three-dots', 'ic-slate'],
+  };
+  const c = { open: counts.open || 0, resolved: counts.resolved || 0, all: counts.all_n || 0 };
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Sự cố và giao dịch bất thường</h1>
+      <div class="panel-sub">Hệ thống tự ghi khi có thẻ khoá, quên quẹt ra, sai biển số, cho qua thủ công. Bảo vệ ghi thêm khi gặp tình huống khác.</div>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#newInc"><i class="bi bi-plus-lg"></i> Ghi nhận sự cố</button>
+  </div>
+
+  <div class="collapse mb-3" id="newInc">
+    <form method="post" action="/bao-ve/su-co" class="card act-card primary">
+      <div class="act-head"><span class="kpi-ic ic-blue"><i class="bi bi-journal-plus"></i></span><div><div class="panel-title">Ghi nhận sự cố mới</div><div class="panel-sub">Nhập MSSV hoặc biển số để gắn vào hồ sơ (nếu có).</div></div></div>
+      <div class="act-body">
+        <div class="row g-2">
+          <div class="col-md-4"><label class="form-label small fw-semibold">Loại sự cố</label><select name="type" class="form-select"><% Object.entries(INCIDENT_TYPES).forEach(([k, v]) => { %><option value="<%= k %>"><%= v %></option><% }) %></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">MSSV / biển số</label><input name="lookup" class="form-control" placeholder="Không bắt buộc"></div>
+          <div class="col-md-5"><label class="form-label small fw-semibold">Mô tả</label><input name="description" class="form-control" placeholder="Chuyện gì đã xảy ra?" required></div>
+          <div class="col-12 text-end"><button class="btn btn-primary"><i class="bi bi-check2"></i> Lưu sự cố</button></div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header toolbar">
+      <div class="seg-tabs">
+        <a href="?status=open" class="<%= status === 'open' ? 'active' : '' %>">Đang mở<span class="cnt"><%= c.open %></span></a>
+        <a href="?status=resolved" class="<%= status === 'resolved' ? 'active' : '' %>">Đã xử lý<span class="cnt"><%= c.resolved %></span></a>
+        <a href="?status=all" class="<%= status === 'all' ? 'active' : '' %>">Tất cả<span class="cnt"><%= c.all %></span></a>
+      </div>
+    </div>
+    <div class="inc-list">
+      <% if (!rows.length) { %><div class="empty-state flat"><i class="bi bi-emoji-smile"></i><b><%= status === 'open' ? 'Không có sự cố nào đang mở' : 'Không có sự cố' %></b></div><% } %>
+      <% rows.forEach(r => { const ts = typeStyle[r.type] || typeStyle.other; %>
+        <div class="inc <%= r.status %>">
+          <span class="kpi-ic <%= ts[1] %>"><i class="bi bi-<%= ts[0] %>"></i></span>
+          <div class="inc-main">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <b><%= INCIDENT_TYPES[r.type] || r.type %></b>
+              <span class="badge text-bg-<%= r.status === 'open' ? 'warning' : 'success' %>"><%= r.status === 'open' ? 'Đang mở' : 'Đã xử lý' %></span>
+              <span class="small text-secondary ms-auto text-nowrap"><i class="bi bi-clock"></i> <%= u.fmtDateTime(r.created_at) %></span>
+            </div>
+            <% if (r.mssv) { %><div class="inc-who"><span class="plate-sm"><%= r.plate %></span> <%= r.full_name %> · <%= r.mssv %></div><% } %>
+            <% if (r.description) { %><div class="inc-desc"><%= r.description %></div><% } %>
+            <% if (r.resolution) { %><div class="inc-res"><i class="bi bi-check-circle-fill"></i> <%= r.resolution %><%= r.resolved_at ? ' · ' + u.fmtDateTime(r.resolved_at) : '' %></div><% } %>
+            <% if (r.status === 'open') { %>
+              <form method="post" action="/bao-ve/su-co/<%= r.id %>/xu-ly" class="inc-form">
+                <input name="resolution" class="form-control form-control-sm" placeholder="Đã xử lý thế nào? (VD: đã đối chiếu thẻ SV, cho qua)">
+                <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check2"></i> Đánh dấu đã xử lý</button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

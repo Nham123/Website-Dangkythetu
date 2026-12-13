@@ -1,0 +1,68 @@
+<%- include('../partials/top') %>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Thẻ từ RFID</h1>
+      <div class="panel-sub">Mỗi thẻ gắn với một hồ sơ vé tháng. Bấm vào dòng để mở hồ sơ.</div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [
+      ['credit-card-2-front', 'ic-blue', counts.all || 0, 'Tổng thẻ đã cấp', 'all'],
+      ['check2-circle', 'ic-green', counts.active || 0, 'Đang sử dụng', 'active'],
+      ['lock', 'ic-red', counts.locked || 0, 'Đã khoá (mất / hỏng)', 'locked'],
+      ['box-arrow-in-down', 'ic-slate', counts.returned || 0, 'Đã thu hồi', 'returned'],
+    ].forEach(k => { %>
+      <div class="col-6 col-xl-3"><a href="?status=<%= k[4] %>" class="text-decoration-none d-block h-100">
+        <div class="card kpi-card <%= status === k[4] ? 'selected' : '' %>"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+          <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div>
+      </a></div>
+    <% }) %>
+  </div>
+
+  <div class="card">
+    <div class="card-header toolbar">
+      <div class="seg-tabs">
+        <% [['all', 'Tất cả'], ['active', 'Đang dùng'], ['locked', 'Đã khoá'], ['returned', 'Đã thu hồi']].forEach(([k, l]) => { %>
+          <a href="?status=<%= k %>" class="<%= status === k ? 'active' : '' %>"><%= l %><% if (counts[k]) { %><span class="cnt"><%= counts[k] %></span><% } %></a>
+        <% }) %>
+      </div>
+      <div class="search-box"><i class="bi bi-search"></i><input id="cardFilter" placeholder="Lọc nhanh theo UID, tên, biển số"></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle row-link">
+        <thead><tr><th>Mã thẻ (UID)</th><th>Sinh viên</th><th>Biển số</th><th>Trạng thái</th><th>Cấp lúc</th><th>Đóng lúc</th><th>Lý do</th></tr></thead>
+        <tbody id="cardRows">
+          <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-secondary py-5"><i class="bi bi-credit-card fs-3 d-block mb-1"></i>Chưa có thẻ.</td></tr><% } %>
+          <% rows.forEach(c => { %>
+            <tr onclick="location.href='/quan-tri/ho-so/<%= c.reg_id %>'">
+              <td><span class="uid-chip <%= c.status %>"><i class="bi bi-wifi"></i><%= c.uid %></span><% if (c.kind === 'student') { %> <span class="kind-sv" title="Thẻ sinh viên đã liên kết"><i class="bi bi-person-vcard"></i> Thẻ SV</span><% } %></td>
+              <td><div class="fw-semibold text-nowrap"><%= c.full_name %></div><div class="small text-secondary"><%= c.mssv %></div></td>
+              <td><span class="plate-sm"><%= c.plate %></span></td>
+              <td><span class="badge text-bg-<%= u.CARD_STATUS[c.status].cls %>"><%= u.CARD_STATUS[c.status].label %></span></td>
+              <td class="small text-secondary text-nowrap"><%= u.fmtDateTime(c.issued_at) %></td>
+              <td class="small text-secondary text-nowrap"><%= u.fmtDateTime(c.closed_at) || '—' %></td>
+              <td class="small text-secondary"><%= c.close_reason || '' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white small text-secondary"><span id="cardCount"><%= rows.length %></span> thẻ</div>
+  </div>
+</div>
+<script>
+  // Lọc nhanh trên bảng, không cần tải lại trang
+  const fi = document.getElementById('cardFilter');
+  fi.addEventListener('input', () => {
+    const q = fi.value.trim().toLowerCase().replace(/[^0-9a-zà-ỹ ]/g, '');
+    let n = 0;
+    document.querySelectorAll('#cardRows tr[onclick]').forEach((tr) => {
+      const hit = !q || tr.textContent.toLowerCase().replace(/[^0-9a-zà-ỹ ]/g, '').includes(q);
+      tr.style.display = hit ? '' : 'none'; if (hit) n++;
+    });
+    document.getElementById('cardCount').textContent = n;
+  });
+</script>
+<%- include('../partials/bottom') %>

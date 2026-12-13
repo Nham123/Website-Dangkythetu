@@ -1,0 +1,15 @@
+# Thư viện cài bằng npm install
+node_modules/
+
+# Cơ sở dữ liệu SQLite: chứa hồ sơ sinh viên, giao dịch, khoá thiết bị → không đưa lên git
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Biến môi trường, nhật ký, file hệ điều hành và cấu hình công cụ cá nhân
+.env
+.env.*
+*.log
+.DS_Store
+.claude/

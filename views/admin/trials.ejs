@@ -1,0 +1,129 @@
+<%- include('../partials/top') %>
+<%
+  const avg = (lane, action) => summary.find((s) => s.lane === lane && s.action === action) || null;
+  const laneName = { the_tu: 'Thẻ từ', ve_giay: 'Vé giấy' };
+  const total = summary.reduce((a, s) => a + s.n, 0);
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Thử nghiệm bấm giờ: so sánh 2 luồng</h1>
+      <div class="panel-sub">Bấm <b>Bắt đầu</b> khi xe dừng tại điểm kiểm soát, bấm <b>Dừng</b> khi xe đi qua. Minh chứng cho Chương 5 (mục 5.4 – 5.5) của báo cáo.</div>
+    </div>
+    <a href="/quan-tri/xuat/thu-nghiem" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-xl-5">
+      <div class="card sw-card h-100">
+        <div class="sw-opts">
+          <div class="sw-label">Luồng</div>
+          <div class="sw-seg">
+            <input type="radio" class="btn-check" name="lane" id="l1" value="the_tu" checked><label for="l1"><i class="bi bi-credit-card-2-front"></i> Luồng 1 · Thẻ từ</label>
+            <input type="radio" class="btn-check" name="lane" id="l2" value="ve_giay"><label for="l2"><i class="bi bi-ticket-perforated"></i> Luồng 2 · Vé giấy</label>
+          </div>
+          <div class="sw-label">Thao tác</div>
+          <div class="sw-seg">
+            <input type="radio" class="btn-check" name="act" id="a1" value="vao" checked><label for="a1"><i class="bi bi-box-arrow-in-right"></i> Gửi xe (vào)</label>
+            <input type="radio" class="btn-check" name="act" id="a2" value="ra"><label for="a2"><i class="bi bi-box-arrow-right"></i> Lấy xe (ra)</label>
+          </div>
+        </div>
+        <div class="sw-face">
+          <div id="sw" class="sw-time">0.0<small>s</small></div>
+          <div id="swState" class="sw-state">Sẵn sàng</div>
+        </div>
+        <div class="sw-actions">
+          <input id="swNote" class="form-control" placeholder="Ghi chú (tình huống, người thử…)">
+          <button id="swBtn" class="btn sw-btn start"><i class="bi bi-play-fill"></i> BẮT ĐẦU</button>
+          <div class="sw-hint"><kbd>Space</kbd> để bắt đầu / dừng · <kbd>Esc</kbd> để huỷ lượt đang đo</div>
+          <div id="swMsg" class="sw-msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-7">
+      <div class="row g-3 mb-3">
+        <% [['vao', 'Gửi xe (vào)', 'box-arrow-in-right'], ['ra', 'Lấy xe (ra)', 'box-arrow-right']].forEach(([a, l, ic]) => { const t = avg('the_tu', a), g = avg('ve_giay', a); const pct = t && g && g.avg > 0 ? Math.round((1 - t.avg / g.avg) * 100) : null; %>
+          <div class="col-md-6">
+            <div class="card cmp-card h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold"><i class="bi bi-<%= ic %> text-secondary"></i> <%= l %></span>
+                <% if (pct !== null) { %><span class="cmp-badge <%= pct >= 0 ? 'up' : 'down' %>"><i class="bi bi-lightning-charge-fill"></i> <%= pct >= 0 ? `nhanh hơn ${pct}%` : `chậm hơn ${-pct}%` %></span><% } %>
+              </div>
+              <div class="cmp-grid">
+                <div class="cmp-col t1"><span>Thẻ từ</span><b><%= t ? t.avg.toFixed(1) : '—' %><small><%= t ? 's' : '' %></small></b><em><%= t ? `${t.n} lượt · ${t.mn.toFixed(1)}–${t.mx.toFixed(1)}s` : 'chưa đo' %></em></div>
+                <div class="cmp-col t2"><span>Vé giấy</span><b><%= g ? g.avg.toFixed(1) : '—' %><small><%= g ? 's' : '' %></small></b><em><%= g ? `${g.n} lượt · ${g.mn.toFixed(1)}–${g.mx.toFixed(1)}s` : 'chưa đo' %></em></div>
+              </div>
+              <% if (t && g) { const mx = Math.max(t.avg, g.avg); %>
+                <div class="cmp-row mt-2"><span>Thẻ từ</span><div class="bl-bar"><span style="width:<%= t.avg / mx * 100 %>%;background:var(--ued-blue)"></span></div></div>
+                <div class="cmp-row"><span>Vé giấy</span><div class="bl-bar"><span style="width:<%= g.avg / mx * 100 %>%;background:#94a3b8"></span></div></div>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Các lượt đo</div><span class="small text-secondary"><span id="nRows"><%= total %></span> lượt</span></div>
+        <div class="table-responsive" style="max-height: 340px">
+          <table class="table table-hover align-middle">
+            <thead class="sticky-top"><tr><th>Thời gian</th><th>Luồng</th><th>Thao tác</th><th class="text-end">Số giây</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody id="trialRows">
+              <% if (!rows.length) { %><tr class="empty-row"><td colspan="6" class="text-center text-secondary py-4">Chưa có lượt đo.</td></tr><% } %>
+              <% rows.forEach(r => { %>
+                <tr><td class="small text-secondary text-nowrap"><%= u.fmtDateTime(r.created_at) %></td>
+                  <td><span class="lane-tag <%= r.lane %>"><%= laneName[r.lane] %></span></td><td class="small"><%= r.action === 'ra' ? 'Lấy xe' : 'Gửi xe' %></td>
+                  <td class="text-end fw-bold mono"><%= r.seconds.toFixed(1) %></td><td class="small text-secondary"><%= r.note || '' %></td>
+                  <td class="text-end"><form method="post" action="/quan-tri/thu-nghiem/<%= r.id %>/xoa" onsubmit="return confirm('Xoá lượt đo này?')"><button class="btn btn-sm btn-link text-danger p-0" title="Xoá"><i class="bi bi-trash"></i></button></form></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  let start = null, timer = null;
+  const sw = document.getElementById('sw'), btn = document.getElementById('swBtn'), msg = document.getElementById('swMsg'), st = document.getElementById('swState');
+  const card = document.querySelector('.sw-card');
+  const show = (s) => { sw.innerHTML = s.toFixed(1) + '<small>s</small>'; };
+  const setIdle = () => { card.classList.remove('running'); btn.className = 'btn sw-btn start'; btn.innerHTML = '<i class="bi bi-play-fill"></i> BẮT ĐẦU'; };
+  const label = () => {
+    const lane = document.querySelector('[name=lane]:checked').value, act = document.querySelector('[name=act]:checked').value;
+    return { lane, act, text: (lane === 'the_tu' ? 'Thẻ từ' : 'Vé giấy') + ' · ' + (act === 'ra' ? 'Lấy xe' : 'Gửi xe') };
+  };
+  async function toggle() {
+    if (!start) {
+      start = performance.now(); msg.textContent = ''; msg.className = 'sw-msg';
+      card.classList.add('running'); st.textContent = 'Đang đo: ' + label().text;
+      btn.className = 'btn sw-btn stop'; btn.innerHTML = '<i class="bi bi-stop-fill"></i> DỪNG';
+      timer = setInterval(() => show((performance.now() - start) / 1000), 100);
+      return;
+    }
+    const secs = (performance.now() - start) / 1000; clearInterval(timer); start = null;
+    show(secs); setIdle();
+    const l = label(), note = document.getElementById('swNote').value;
+    const body = new URLSearchParams({ lane: l.lane, action: l.act, seconds: secs, note });
+    const r = await fetch('/quan-tri/thu-nghiem', { method: 'POST', body, headers: { Accept: 'application/json' } });
+    if (!r.ok) { msg.textContent = 'Lỗi khi lưu lượt đo.'; msg.className = 'sw-msg bad'; st.textContent = 'Sẵn sàng'; return; }
+    st.textContent = 'Đã lưu: ' + l.text;
+    msg.innerHTML = `<i class="bi bi-check-circle-fill"></i> Đã lưu ${secs.toFixed(1)} giây. Số trung bình cập nhật khi tải lại trang.`; msg.className = 'sw-msg ok';
+    // Thêm dòng mới lên đầu bảng
+    const tb = document.getElementById('trialRows'); const er = tb.querySelector('.empty-row'); if (er) er.remove();
+    const now = new Date(), p = (n) => String(n).padStart(2, '0');
+    const tr = document.createElement('tr'); tr.className = 'fresh';
+    tr.innerHTML = `<td class="small text-secondary text-nowrap">${p(now.getHours())}:${p(now.getMinutes())} ${p(now.getDate())}/${p(now.getMonth() + 1)}/${now.getFullYear()}</td>
+      <td><span class="lane-tag ${l.lane}">${l.lane === 'the_tu' ? 'Thẻ từ' : 'Vé giấy'}</span></td><td class="small">${l.act === 'ra' ? 'Lấy xe' : 'Gửi xe'}</td>
+      <td class="text-end fw-bold mono">${secs.toFixed(1)}</td><td class="small text-secondary"></td><td></td>`;
+    tr.children[4].textContent = note;
+    tb.prepend(tr);
+    const n = document.getElementById('nRows'); n.textContent = Number(n.textContent) + 1;
+  }
+  btn.addEventListener('click', toggle);
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'radio') return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'Escape' && start) { clearInterval(timer); start = null; show(0); setIdle(); st.textContent = 'Đã huỷ lượt đo'; }
+  });
+</script>
+<%- include('../partials/bottom') %>

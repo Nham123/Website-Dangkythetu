@@ -1,0 +1,65 @@
+<%- include('../partials/top') %>
+<%
+  const now = Date.now();
+  const mins = (t) => Math.max(0, Math.round((now - u.parseLocal(t)) / 60000));
+  const fmtDur = (m) => m < 60 ? `${m} phút` : m < 1440 ? `${Math.floor(m / 60)} giờ ${m % 60} phút` : `${Math.floor(m / 1440)} ngày ${Math.floor((m % 1440) / 60)} giờ`;
+  const overnight = rows.filter((r) => mins(r.time_in) >= 12 * 60).length;
+  const expired = rows.filter((r) => u.daysLeft(r.expires_on) < 0).length;
+  const manualIn = rows.filter((r) => r.in_manual).length;
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Xe vé tháng đang trong bãi</h1>
+      <div class="panel-sub">Cập nhật lúc <%= u.nowStr().slice(11, 16) %>. Xe để quá 12 giờ được đánh dấu để bảo vệ kiểm tra.</div>
+    </div>
+    <a href="" class="btn btn-light"><i class="bi bi-arrow-clockwise"></i> Làm mới</a>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [
+      ['p-square', 'ic-blue', rows.length, 'Xe đang trong bãi'],
+      ['moon-stars', overnight ? 'ic-amber' : 'ic-green', overnight, 'Gửi quá 12 giờ'],
+      ['calendar-x', expired ? 'ic-red' : 'ic-green', expired, 'Vé đã hết hạn'],
+      ['hand-index', manualIn ? 'ic-amber' : 'ic-green', manualIn, 'Vào thủ công'],
+    ].forEach(k => { %>
+      <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+        <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div></div>
+    <% }) %>
+  </div>
+
+  <div class="card">
+    <div class="card-header toolbar">
+      <div class="panel-title me-auto">Danh sách xe</div>
+      <div class="search-box"><i class="bi bi-search"></i><input id="lotFilter" placeholder="Lọc theo biển số, tên, MSSV"></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead><tr><th>Biển số</th><th>Sinh viên</th><th>Giờ vào</th><th>Đã gửi</th><th>Hạn vé</th><th></th></tr></thead>
+        <tbody id="lotRows">
+          <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-secondary py-5"><i class="bi bi-p-square fs-3 d-block mb-1"></i>Không có xe vé tháng nào trong bãi.</td></tr><% } %>
+          <% rows.forEach(r => { const left = u.daysLeft(r.expires_on); const m = mins(r.time_in); %>
+            <tr class="lot-row">
+              <td class="text-nowrap"><span class="plate-sm"><%= r.plate %></span><div class="small text-secondary"><%= r.vehicle_type %></div></td>
+              <td><div class="fw-semibold text-nowrap"><%= r.full_name %></div><div class="small text-secondary"><%= r.mssv %> · <%= r.class_name %></div></td>
+              <td class="text-nowrap"><div class="time-cell in"><b><%= r.time_in.slice(11, 16) %></b><span><%= u.fmtDate(r.time_in) %></span></div></td>
+              <td class="text-nowrap"><span class="dur <%= m >= 720 ? 'long' : '' %>"><i class="bi bi-<%= m >= 720 ? 'moon-stars-fill' : 'clock' %>"></i> <%= fmtDur(m) %></span></td>
+              <td class="text-nowrap <%= left < 0 ? 'text-danger fw-bold' : '' %>"><%= u.fmtDate(r.expires_on) %><div class="small <%= left < 0 ? 'text-danger' : 'text-secondary' %>"><%= left < 0 ? `quá ${-left} ngày` : `còn ${left} ngày` %></div></td>
+              <td class="text-end"><% if (r.in_manual) { %><span class="badge text-bg-warning">Vào thủ công</span><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+  const lf = document.getElementById('lotFilter');
+  lf.addEventListener('input', () => {
+    const q = lf.value.toLowerCase().replace(/[^0-9a-zà-ỹ ]/g, '');
+    document.querySelectorAll('#lotRows .lot-row').forEach((tr) => {
+      tr.style.display = !q || tr.textContent.toLowerCase().replace(/[^0-9a-zà-ỹ ]/g, '').includes(q) ? '' : 'none';
+    });
+  });
+</script>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,9 @@
+<% if (flash) { %>
+<div class="container<%= area !== 'public' ? '-fluid px-lg-4' : '' %> mt-3">
+  <div class="alert alert-<%= flash.type %> alert-dismissible fade show shadow-sm mb-0" role="alert">
+    <i class="bi bi-<%= flash.type === 'success' ? 'check-circle' : flash.type === 'danger' ? 'x-octagon' : 'info-circle' %>"></i>
+    <%= flash.msg %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+</div>
+<% } %>

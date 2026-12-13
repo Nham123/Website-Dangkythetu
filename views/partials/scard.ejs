@@ -1,0 +1,35 @@
+<%#
+  Thẻ sinh viên đã liên kết làm thẻ gửi xe (vẽ theo bố cục thẻ sinh viên ĐHSP). Tham số giống partials/pass.ejs.
+  Chỉ là hình minh hoạ trong hệ thống nhà xe: không có logo ngân hàng, không có số thẻ, ảnh chân dung là hình đại diện.
+%>
+<% const P = pass; const id = (n) => P.live ? `data-live="${n}"` : ''; %>
+<div class="scard <%= P.extra || '' %>">
+  <span class="sc-band"></span>
+  <img class="sc-wm" src="<%= logo %>" alt="">
+  <div class="sc-in">
+    <div class="sc-head">
+      <img class="sc-logo" src="<%= logo %>" alt="">
+      <div class="sc-org"><span>ĐẠI HỌC ĐÀ NẴNG</span><b>TRƯỜNG ĐẠI HỌC SƯ PHẠM</b><i></i><em>THẺ SINH VIÊN</em></div>
+    </div>
+    <div class="sc-park"><b>P</b><span>GỬI XE<br>VÉ THÁNG</span></div>
+    <div class="sc-mid">
+      <div class="sc-left"><span class="sc-tri"></span><span class="sc-chip"></span><span class="sc-nfc"><i class="bi bi-wifi"></i></span></div>
+      <div class="sc-info">
+        <div class="sc-name <%= P.name ? '' : 'empty' %>" <%- id('pName') %>><%= P.name || 'HỌ VÀ TÊN' %></div>
+        <div class="sc-row"><span>Lớp:</span><b class="<%= P.cls ? '' : 'empty' %>" <%- id('pClass') %>><%= P.cls || '——' %></b></div>
+        <div class="sc-row"><span>Khoa:</span><b class="<%= P.fac ? '' : 'empty' %>" <%- id('pFac') %>><%= P.fac ? P.fac.replace(/^Khoa /, '') : '——' %></b></div>
+        <div class="sc-row"><span>Xe:</span><b><span <%- id('pType') %>><%= P.vtype %></span> <small <%- id('pDesc') %>><%= P.vdesc || '' %></small></b></div>
+        <div class="sc-row"><span><%= P.expLabel || 'Hạn vé' %>:</span><b><%= P.exp || '—' %></b><% if (P.expNote) { %><em class="sc-tone <%= P.tone || '' %>"><%= P.expNote %></em><% } %></div>
+      </div>
+    </div>
+    <div class="sc-right">
+      <div class="sc-photo"><i class="bi bi-person-fill"></i></div>
+      <div class="sc-mssv"><span>Mã sinh viên:</span><b class="<%= P.mssv ? '' : 'empty' %>" <%- id('pMssv') %>><%= P.mssv || '——————————' %></b></div>
+    </div>
+    <div class="sc-foot">
+      <span class="sc-k">Biển số</span><b class="sc-plate <%= P.plateCls || '' %>" <%- id('pPlate') %>><%= P.plate || '__-__ ___.__' %></b>
+      <% if (P.uid) { %><span class="sc-uid"><i class="bi bi-broadcast"></i> <%= P.uid %></span><% } %>
+    </div>
+  </div>
+  <% if (P.stamp) { %><div class="pass-stamp"><%= P.stamp %></div><% } %>
+</div>

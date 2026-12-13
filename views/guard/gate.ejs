@@ -1,0 +1,79 @@
+<%- include('../partials/top', { extraCss: ['/css/gate.css', '/css/pass.css'] }) %>
+<div class="gate-page container-fluid px-lg-4 py-3">
+
+  <!-- Thanh trên: làn, chế độ cổng, đồng hồ -->
+  <div class="card gate-top mb-3">
+    <div>
+      <span class="lane-badge">LUỒNG 1 · THẺ TỪ</span>
+      <div class="lane-title">Cổng kiểm soát vé tháng</div>
+      <div class="lane-sub">Nhà xe sinh viên – Trường ĐHSP, ĐH Đà Nẵng</div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Chế độ cổng">
+      <input type="radio" name="mode" id="mIn" value="in"><label for="mIn"><i class="bi bi-box-arrow-in-right"></i> Cổng vào</label>
+      <input type="radio" name="mode" id="mOut" value="out"><label for="mOut"><i class="bi bi-box-arrow-right"></i> Cổng ra</label>
+      <input type="radio" name="mode" id="mAuto" value="auto"><label for="mAuto"><i class="bi bi-arrow-left-right"></i> Tự động</label>
+    </div>
+    <div class="gate-clock">
+      <div class="t" id="clock">--:--:--</div>
+      <div class="d" id="today"></div>
+    </div>
+    <button id="btnFull" class="icon-btn" title="Toàn màn hình"><i class="bi bi-arrows-fullscreen"></i></button>
+  </div>
+
+  <!-- Số liệu nhanh -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="ic ic-blue"><i class="bi bi-p-square"></i></div><div><div class="v" id="kInLot">0</div><div class="l">Xe đang trong bãi</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="ic ic-green"><i class="bi bi-box-arrow-in-right"></i></div><div><div class="v" id="kIn">0</div><div class="l">Lượt vào hôm nay</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="ic ic-blue"><i class="bi bi-box-arrow-right"></i></div><div><div class="v" id="kOut">0</div><div class="l">Lượt ra hôm nay</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card kpi"><div class="ic ic-red"><i class="bi bi-x-octagon"></i></div><div><div class="v" id="kDenied">0</div><div class="l">Từ chối hôm nay</div></div></div></div>
+  </div>
+
+  <div class="row g-3 gate-main">
+    <!-- Kết quả quẹt thẻ -->
+    <div class="col-lg-8 d-flex flex-column">
+      <div class="card result-card state-idle" id="resultCard" data-logo="<%= logo %>">
+        <div class="result-band" id="band"></div>
+        <div class="result-body" id="body"></div>
+        <div class="result-foot">
+          <form id="scanForm" class="reader" autocomplete="off">
+            <span class="status"><span class="led"></span><span id="readerTxt">Đầu đọc sẵn sàng</span></span>
+            <input id="uid" placeholder="Mã thẻ tự điền khi quẹt – hoặc gõ rồi Enter" autofocus>
+            <button class="btn btn-primary btn-sm px-3">Kiểm tra</button>
+          </form>
+          <button id="btnMismatch" class="btn btn-outline-danger d-none"><i class="bi bi-exclamation-octagon"></i> Biển số không khớp</button>
+          <a href="/bao-ve/thu-cong" class="btn btn-outline-secondary"><i class="bi bi-hand-index"></i> Xử lý thủ công</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lượt quẹt gần nhất + mô phỏng -->
+    <div class="col-lg-4 gate-side">
+      <div class="card feed-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+          <span class="fw-bold text-ued-dark"><i class="bi bi-activity"></i> Lượt quẹt gần nhất</span>
+          <a href="/bao-ve/trong-bai" class="small">Xe trong bãi <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="feed" id="recent"></div>
+      </div>
+      <div class="card">
+        <div class="card-header bg-white py-2" role="button" data-bs-toggle="collapse" data-bs-target="#demoBox">
+          <span class="fw-bold text-ued-dark"><i class="bi bi-joystick"></i> Mô phỏng quẹt thẻ</span>
+          <span class="small text-secondary">– khi chưa có đầu đọc</span>
+          <i class="bi bi-chevron-down float-end text-secondary"></i>
+        </div>
+        <div class="collapse show" id="demoBox">
+          <div class="card-body d-flex gap-2">
+            <select id="demoCard" class="form-select">
+              <option value="">Chọn thẻ để quẹt…</option>
+              <% demoCards.forEach(c => { %><option value="<%= c.uid %>"><%= c.full_name %> · <%= c.plate %></option><% }) %>
+              <option value="DEADBEEF">Thẻ lạ chưa đăng ký</option>
+            </select>
+            <button id="btnDemo" class="btn btn-outline-primary text-nowrap"><i class="bi bi-credit-card-2-front"></i> Quẹt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/gate.js"></script>
+<%- include('../partials/bottom') %>

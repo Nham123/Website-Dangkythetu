@@ -1,0 +1,40 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
+<section class="auth-wrap staff">
+  <div class="container">
+    <div class="auth-card">
+      <div class="auth-side">
+        <img src="<%= logo %>" alt="" class="auth-logo">
+        <div class="auth-kicker">Nhà xe thẻ từ · ĐHSP Đà Nẵng</div>
+        <h1>Khu vực nhân viên</h1>
+        <p>Đăng nhập theo vai trò, hệ thống tự mở đúng màn hình làm việc.</p>
+        <div class="role-cards">
+          <div><i class="bi bi-person-gear"></i><b>Quản lý</b><span>Duyệt hồ sơ, cấp thẻ, thu phí, báo cáo</span></div>
+          <div><i class="bi bi-shield-check"></i><b>Bảo vệ</b><span>Màn hình cổng, xử lý thủ công, sự cố</span></div>
+        </div>
+      </div>
+      <div class="auth-form">
+        <h2>Đăng nhập nhân viên</h2>
+        <p class="text-secondary small mb-4">Tài khoản do quản lý nhà xe cấp.</p>
+        <% if (error) { %><div class="reg-alert rounded-3 mb-3"><i class="bi bi-exclamation-octagon-fill"></i><div><%= error %></div></div><% } %>
+        <form method="post" action="/quan-tri/dang-nhap">
+          <label class="form-label" for="sUser">Tên đăng nhập</label>
+          <div class="ic-input mb-3"><i class="bi bi-person"></i>
+            <input id="sUser" name="username" value="<%= username %>" class="form-control" required <%= username ? '' : 'autofocus' %> autocomplete="username" autocapitalize="off"></div>
+          <label class="form-label" for="sPw">Mật khẩu</label>
+          <div class="ic-input pw mb-4"><i class="bi bi-key"></i>
+            <input id="sPw" name="password" type="password" class="form-control" required <%= username ? 'autofocus' : '' %> autocomplete="current-password">
+            <button type="button" class="pw-eye" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button></div>
+          <button class="btn btn-primary btn-lg w-100 reg-submit"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</button>
+        </form>
+        <div class="auth-alt muted"><span>Bạn là sinh viên?</span><a href="/dang-nhap">Đăng nhập sinh viên</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelector('.pw-eye').addEventListener('click', (e) => {
+    const i = document.getElementById('sPw'), s = i.type === 'password';
+    i.type = s ? 'text' : 'password'; e.currentTarget.innerHTML = `<i class="bi bi-eye${s ? '-slash' : ''}"></i>`;
+  });
+</script>
+<%- include('../partials/bottom') %>

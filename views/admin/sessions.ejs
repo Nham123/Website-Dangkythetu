@@ -1,0 +1,92 @@
+<%- include('../partials/top') %>
+<%
+  const inLotN = rows.filter((s) => !s.time_out).length;
+  const manualN = rows.filter((s) => s.in_manual || s.out_manual).length;
+  const mismatchN = rows.filter((s) => s.plate_check === 'mismatch').length;
+  const dur = (s) => {
+    if (!s.time_out) return '';
+    const m = Math.round((u.parseLocal(s.time_out) - u.parseLocal(s.time_in)) / 60000);
+    return m < 60 ? `${m} phút` : `${Math.floor(m / 60)} giờ ${m % 60 ? (m % 60) + ' phút' : ''}`;
+  };
+  const sameDay = (a, b) => a && b && a.slice(0, 10) === b.slice(0, 10);
+  const today = u.todayStr();
+  const quick = [['Hôm nay', today, today], ['7 ngày', u.addDays(today, -6), today], ['30 ngày', u.addDays(today, -29), today]];
+%>
+<div class="container-fluid">
+  <div class="page-head">
+    <div>
+      <h1 class="ued-title">Lượt ra vào</h1>
+      <div class="panel-sub">Từ <b><%= u.fmtDate(from) %></b> đến <b><%= u.fmtDate(to) %></b><%= q ? ` · tìm “${q}”` : '' %></div>
+    </div>
+    <a href="/quan-tri/xuat/ra-vao?from=<%= from %>&to=<%= to %>&q=<%= encodeURIComponent(q) %>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <% [
+      ['arrow-left-right', 'ic-blue', rows.length, 'Lượt gửi xe'],
+      ['p-square', 'ic-violet', inLotN, 'Chưa ra (trong bãi)'],
+      ['hand-index', manualN ? 'ic-amber' : 'ic-green', manualN, 'Có xử lý thủ công'],
+      ['exclamation-diamond', mismatchN ? 'ic-red' : 'ic-green', mismatchN, 'Biển số không khớp'],
+    ].forEach(k => { %>
+      <div class="col-6 col-xl-3"><div class="card kpi-card"><div class="kpi-ic <%= k[1] %>"><i class="bi bi-<%= k[0] %>"></i></div>
+        <div><div class="kpi-v"><%= k[2] %></div><div class="kpi-l"><%= k[3] %></div></div></div></div>
+    <% }) %>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="card">
+        <form class="card-header toolbar">
+          <div class="seg-tabs">
+            <% quick.forEach(([l, f, t]) => { %><a href="?from=<%= f %>&to=<%= t %>&q=<%= encodeURIComponent(q) %>" class="<%= from === f && to === t ? 'active' : '' %>"><%= l %></a><% }) %>
+          </div>
+          <div class="date-range"><input type="date" name="from" value="<%= from %>"><i class="bi bi-arrow-right"></i><input type="date" name="to" value="<%= to %>"></div>
+          <div class="search-box"><i class="bi bi-search"></i><input name="q" value="<%= q %>" placeholder="MSSV, tên, biển số"></div>
+          <button class="btn btn-primary btn-sm">Lọc</button>
+        </form>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>Sinh viên</th><th>Biển số</th><th>Vào</th><th>Ra</th><th>Thời gian gửi</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+              <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-secondary py-5"><i class="bi bi-inbox fs-3 d-block mb-1"></i>Không có lượt gửi xe trong khoảng này.</td></tr><% } %>
+              <% rows.forEach(s => { %>
+                <tr>
+                  <td><div class="fw-semibold text-nowrap"><%= s.full_name %></div><div class="small text-secondary"><%= s.mssv %> · <%= s.class_name %></div></td>
+                  <td class="text-nowrap"><span class="plate-sm"><%= s.plate %></span><% if (s.plate_check === 'mismatch') { %> <span class="badge text-bg-danger">Sai biển</span><% } %></td>
+                  <td class="text-nowrap"><div class="time-cell in"><b><%= u.fmtTime(s.time_in).slice(0, 5) %></b><span><%= u.fmtDate(s.time_in) %></span></div><% if (s.in_manual) { %><span class="badge text-bg-warning">Thủ công</span><% } %></td>
+                  <td class="text-nowrap"><% if (s.time_out) { %><div class="time-cell out"><b><%= u.fmtTime(s.time_out).slice(0, 5) %></b><span><%= sameDay(s.time_in, s.time_out) ? 'cùng ngày' : u.fmtDate(s.time_out) %></span></div><% if (s.out_manual) { %><span class="badge text-bg-warning">Thủ công</span><% } %>
+                    <% } else { %><span class="badge text-bg-info"><i class="bi bi-p-square"></i> Trong bãi</span><% } %></td>
+                  <td class="small text-nowrap"><%= dur(s) || '—' %></td>
+                  <td class="small text-secondary"><%= s.note || '' %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer bg-white small text-secondary"><%= rows.length %> lượt<%= rows.length >= 1000 ? ' (hiển thị tối đa 1000)' : '' %></div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card side-sticky">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div><div class="panel-title">Quẹt bị từ chối / quẹt lặp</div><div class="panel-sub">Lượt quẹt không mở cổng</div></div>
+          <span class="badge text-bg-danger"><%= scans.length %></span>
+        </div>
+        <div class="event-list">
+          <% if (!scans.length) { %><div class="text-secondary small p-3">Không có.</div><% } %>
+          <% scans.forEach(s => { %>
+            <div class="ev">
+              <span class="ev-ic <%= s.result %>"><i class="bi bi-<%= s.result === 'denied' ? 'x-lg' : 'arrow-repeat' %>"></i></span>
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex justify-content-between gap-2"><b class="text-truncate"><%= s.full_name || 'Thẻ ' + (s.uid || '?') %></b><span class="text-secondary text-nowrap"><%= u.fmtTime(s.created_at).slice(0, 5) %> · <%= u.fmtDate(s.created_at).slice(0, 5) %></span></div>
+                <div class="text-secondary"><%= s.reason %></div>
+                <div class="ev-src"><i class="bi bi-<%= s.source === 'esp32' ? 'cpu' : 'usb-symbol' %>"></i> <%= s.source %><%= s.plate ? ' · ' + s.plate : '' %></div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

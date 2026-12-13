@@ -1,0 +1,83 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
+<%
+  let r = null;
+  if (result) {
+    const reg = result.reg;
+    const left = reg.expires_on ? u.daysLeft(reg.expires_on) : null;
+    const tone = { success: 'ok', warning: 'warn', danger: 'bad' }[result.state.cls] || 'info';
+    const icon = { ok: 'check-circle-fill', warn: 'exclamation-circle-fill', bad: 'x-circle-fill', info: 'hourglass-split' }[tone];
+    const msg = {
+      pending: 'Hồ sơ đang chờ bộ phận quản lý duyệt.',
+      approved: 'Đã duyệt. Mang thẻ sinh viên đến nhà xe để nhận thẻ từ và đóng phí.',
+      rejected: 'Hồ sơ không được duyệt. Đăng nhập để xem lý do và đăng ký lại.',
+      cancelled: 'Vé tháng đã kết thúc, thẻ đã được thu hồi.',
+    }[reg.status] || (left !== null && left < 0 ? 'Vé đã hết hạn. Gia hạn tại nhà xe để tiếp tục quẹt thẻ ở Luồng 1.'
+      : left !== null && left <= settings.expiring_days ? 'Vé sắp hết hạn. Nên gia hạn sớm để không bị chặn ở cổng.' : 'Vé đang có hiệu lực, quẹt thẻ ở Luồng 1.');
+    const pct = left === null ? 0 : Math.max(0, Math.min(100, (left / 30) * 100));
+    r = { reg, left, tone, icon, msg, pct };
+  }
+%>
+<section class="reg-hero slim">
+  <div class="container">
+    <nav class="reg-crumb"><a href="/">Trang chủ</a><i class="bi bi-chevron-right"></i><span>Tra cứu vé</span></nav>
+    <span class="reg-kicker"><i class="bi bi-search"></i> Không cần đăng nhập</span>
+    <h1>Tra cứu tình trạng vé tháng</h1>
+    <p>Nhập đúng cả MSSV và biển số để xem hạn vé. Tên được che bớt để bảo vệ thông tin cá nhân.</p>
+  </div>
+</section>
+
+<div class="container reg-wrap lookup-wrap">
+  <form method="get" class="lookup-card">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label" for="qMssv">Mã số sinh viên</label>
+        <div class="ic-input"><i class="bi bi-person-badge"></i><input id="qMssv" name="mssv" value="<%= mssv %>" class="form-control" placeholder="10 chữ số" inputmode="numeric" maxlength="10" required></div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="qPlate">Biển số xe</label>
+        <div class="ic-input"><i class="bi bi-card-text"></i><input id="qPlate" name="plate" value="<%= plate %>" class="form-control text-uppercase plate-input" placeholder="Bỏ trống nếu xe đạp"></div>
+      </div>
+      <div class="col-md-3 d-grid"><button class="btn btn-primary btn-lg reg-submit"><i class="bi bi-search"></i> Tra cứu</button></div>
+    </div>
+  </form>
+
+  <% if (searched && !result) { %>
+    <div class="result-card tone-bad">
+      <div class="rc-head"><i class="bi bi-question-circle-fill"></i><div><b>Không tìm thấy vé tháng</b><span>MSSV và biển số không khớp với hồ sơ nào. Kiểm tra lại cách gõ biển số (VD: 43B1-123.45 hoặc 43b112345).</span></div></div>
+      <div class="rc-actions"><a href="/dang-ky" class="btn btn-primary"><i class="bi bi-pencil-square"></i> Đăng ký vé tháng</a><a href="/dang-nhap" class="btn btn-light">Đăng nhập</a></div>
+    </div>
+  <% } else if (r) { %>
+    <div class="result-card tone-<%= r.tone %>">
+      <div class="rc-head"><i class="bi bi-<%= r.icon %>"></i><div><b><%= result.state.label %></b><span><%= r.msg %></span></div></div>
+      <div class="rc-body">
+        <div class="rc-person">
+          <div class="rc-name"><%= result.name %></div>
+          <div class="text-secondary small">MSSV <%= result.mssv %> · <%= r.reg.vehicle_type %></div>
+          <div class="mt-2"><span class="plate-sm"><%= result.plate %></span></div>
+        </div>
+        <div class="rc-exp">
+          <% if (r.reg.expires_on) { %>
+            <span>Hạn vé đến</span>
+            <b><%= u.fmtDate(r.reg.expires_on) %></b>
+            <em><%= r.left < 0 ? `đã quá ${-r.left} ngày` : `còn ${r.left} ngày` %></em>
+            <div class="rc-bar"><span style="width:<%= r.pct %>%"></span></div>
+          <% } else { %>
+            <span>Hạn vé</span><b>—</b><em>Chưa nhận thẻ</em>
+          <% } %>
+        </div>
+      </div>
+      <div class="rc-actions">
+        <a href="/dang-nhap" class="btn btn-light"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập để xem chi tiết</a>
+        <% if (r.reg.status === 'active') { %><span class="small text-secondary">Gia hạn tại nhà xe: <%= u.fmtMoney(settings.monthly_fee) %>/tháng</span><% } %>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="row g-3 lookup-tips">
+      <div class="col-md-4"><div class="tip"><i class="bi bi-1-circle-fill"></i><b>Nhập MSSV</b><span>Mã 10 chữ số in trên thẻ sinh viên.</span></div></div>
+      <div class="col-md-4"><div class="tip"><i class="bi bi-2-circle-fill"></i><b>Nhập biển số</b><span>Đúng biển số đã đăng ký, gõ liền cũng được.</span></div></div>
+      <div class="col-md-4"><div class="tip"><i class="bi bi-3-circle-fill"></i><b>Xem kết quả</b><span>Trạng thái hồ sơ, hạn vé và số ngày còn lại.</span></div></div>
+    </div>
+  <% } %>
+</div>
+<script>document.getElementById('qMssv').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });</script>
+<%- include('../partials/bottom') %>

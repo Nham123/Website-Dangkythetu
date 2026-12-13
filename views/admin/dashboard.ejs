@@ -1,0 +1,143 @@
+<%- include('../partials/top') %>
+<%
+  const initials = (n) => n.split(' ').filter(Boolean).slice(-2).map((w) => w[0]).join('');
+  const todo = [
+    ['/quan-tri/ho-so?status=pending', 'hourglass-split', 'ic-amber', 'Hồ sơ chờ duyệt', stats.pending],
+    ['/quan-tri/ho-so?status=approved', 'credit-card-2-front', 'ic-blue', 'Chờ nhận thẻ & thu phí', stats.approved],
+    ['/quan-tri/ho-so?status=expiring', 'alarm', 'ic-amber', `Vé sắp hết hạn (≤ ${settings.expiring_days} ngày)`, stats.expiring],
+    ['/quan-tri/ho-so?status=expired', 'calendar-x', 'ic-red', 'Vé đã hết hạn', stats.expired],
+    ['/bao-ve/su-co', 'exclamation-triangle', 'ic-red', 'Sự cố đang mở', stats.openIncidents],
+  ];
+  const todoTotal = stats.pending + stats.approved + stats.openIncidents;
+%>
+<div class="container-fluid">
+  <div class="welcome mb-4">
+    <div class="row align-items-center g-3 position-relative" style="z-index:1">
+      <div class="col-md">
+        <h2>Xin chào, <%= user.name %> 👋</h2>
+        <p>Hôm nay <%= u.fmtDate(u.todayStr()) %> có <b><%= stats.pending %></b> hồ sơ chờ duyệt, <b><%= stats.approved %></b> sinh viên chờ nhận thẻ và <b><%= stats.expiring %></b> vé sắp hết hạn.</p>
+      </div>
+      <div class="col-md-auto d-flex gap-2">
+        <a href="/quan-tri/ho-so?status=pending" class="btn btn-light"><i class="bi bi-clipboard-check"></i> Duyệt hồ sơ</a>
+        <a href="/bao-ve" class="btn btn-outline-light"><i class="bi bi-upc-scan"></i> Mở cổng</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <% [
+      ['/quan-tri/ho-so?status=active', 'ticket-perforated', 'ic-green', stats.active, 'Vé tháng còn hiệu lực'],
+      ['/bao-ve/trong-bai', 'p-square', 'ic-blue', stats.inLot, 'Xe vé tháng đang trong bãi'],
+      ['/quan-tri/ra-vao', 'box-arrow-in-right', 'ic-violet', stats.todayIn, `Lượt vào hôm nay · ${stats.todayDenied} từ chối`],
+      ['/quan-tri/thu-phi', 'cash-stack', 'ic-amber', u.fmtMoney(stats.revenueMonth), 'Thu trong tháng này'],
+    ].forEach(k => { %>
+      <div class="col-6 col-xl-3"><a href="<%= k[0] %>" class="text-decoration-none d-block h-100">
+        <div class="card kpi-card"><div class="kpi-ic <%= k[2] %>"><i class="bi bi-<%= k[1] %>"></i></div>
+          <div><div class="kpi-v"><%= k[3] %></div><div class="kpi-l"><%= k[4] %></div></div></div>
+      </a></div>
+    <% }) %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-xl-8">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div><div class="panel-title">Lượt xe theo giờ hôm nay</div><div class="panel-sub">Khung cao điểm đã quan sát: 7h, 12h30, 13h, 17h</div></div>
+          <a href="/quan-tri/bao-cao" class="btn btn-sm btn-light">Xem báo cáo <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="card-body"><canvas id="hourChart" height="120"></canvas></div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="panel-title">Việc cần xử lý</div>
+          <% if (todoTotal) { %><span class="badge text-bg-warning"><%= todoTotal %> việc</span><% } %>
+        </div>
+        <div class="list-group list-group-flush">
+          <% todo.forEach(t => { %>
+            <a href="<%= t[0] %>" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+              <span class="kpi-ic <%= t[2] %>" style="width:38px;height:38px;font-size:1.05rem"><i class="bi bi-<%= t[1] %>"></i></span>
+              <span class="flex-grow-1 fw-medium"><%= t[3] %></span>
+              <span class="fw-bold fs-5 <%= t[4] ? '' : 'text-secondary opacity-50' %>"><%= t[4] %></span>
+              <i class="bi bi-chevron-right text-secondary small"></i>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-xl-7">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="panel-title">Hồ sơ mới cần xử lý</div>
+          <a href="/quan-tri/ho-so?status=pending" class="small">Xem tất cả <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="table-responsive"><table class="table table-hover align-middle">
+          <thead><tr><th>Sinh viên</th><th>Biển số</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody>
+            <% if (!pending.length) { %><tr><td colspan="4" class="text-center text-secondary py-4"><i class="bi bi-check2-circle fs-4 d-block"></i>Không có hồ sơ chờ.</td></tr><% } %>
+            <% pending.forEach(r => { %>
+              <tr>
+                <td><div class="d-flex align-items-center gap-2"><span class="mini-avatar"><%= initials(r.full_name) %></span>
+                  <div><div class="fw-semibold text-nowrap"><%= r.full_name %></div><div class="small text-secondary text-nowrap"><%= r.mssv %> · <%= r.class_name %> · <%= u.fmtDateTime(r.created_at) %></div></div></div></td>
+                <td><span class="plate-sm"><%= r.plate %></span></td>
+                <td><span class="badge text-bg-<%= u.REG_STATUS[r.status].cls %>"><%= r.status === 'pending' ? 'Chờ duyệt' : 'Chờ nhận thẻ' %></span></td>
+                <td class="text-end"><a href="/quan-tri/ho-so/<%= r.id %>" class="btn btn-sm btn-primary"><%= r.status === 'pending' ? 'Duyệt' : 'Cấp thẻ' %></a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="card mb-3">
+        <div class="card-header"><div class="panel-title">Vé sắp hết / đã hết hạn</div></div>
+        <div class="list-group list-group-flush small">
+          <% if (!expiringList.length) { %><div class="list-group-item text-secondary py-3">Không có.</div><% } %>
+          <% expiringList.slice(0, 5).forEach(r => { const left = u.daysLeft(r.expires_on); %>
+            <a href="/quan-tri/ho-so/<%= r.id %>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+              <div><div class="fw-semibold text-dark"><%= r.full_name %></div><div class="text-secondary"><%= r.mssv %> · <%= r.phone %></div></div>
+              <span class="badge text-bg-<%= left < 0 ? 'danger' : 'warning' %>"><%= left < 0 ? `Hết hạn ${-left} ngày` : `Còn ${left} ngày` %></span>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center"><div class="panel-title">Lượt quẹt gần nhất</div><a href="/quan-tri/ra-vao" class="small">Tất cả</a></div>
+        <div class="list-group list-group-flush small">
+          <% if (!recent.length) { %><div class="list-group-item text-secondary py-3">Chưa có lượt quẹt.</div><% } %>
+          <% recent.slice(0, 6).forEach(s => { %>
+            <div class="list-group-item d-flex align-items-center gap-2 py-2">
+              <i class="bi bi-<%= s.result === 'ok' ? 'check-circle-fill text-success' : s.result === 'denied' ? 'x-circle-fill text-danger' : 'arrow-repeat text-warning' %>"></i>
+              <span class="flex-grow-1 text-truncate"><%= s.full_name || (s.uid ? 'Thẻ ' + s.uid : 'Thủ công') %>
+                <span class="text-secondary"><%= s.action === 'in' ? '· vào' : s.action === 'out' ? '· ra' : '· ' + (s.reason || '') %></span></span>
+              <span class="text-secondary mono"><%= s.created_at.slice(11, 16) %></span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script>
+  const raw = <%- JSON.stringify(byHour) %>;
+  const hours = Array.from({ length: 15 }, (_, i) => i + 6);
+  const get = (h, k) => (raw.find(r => r.h === h) || {})[k] || 0;
+  Chart.defaults.font.family = 'Roboto, system-ui, sans-serif';
+  // Điện thoại: biểu đồ cao hơn cho dễ đọc
+  if (innerWidth < 576) document.querySelectorAll('canvas[height]').forEach((c) => { c.height = 240; });
+  Chart.defaults.color = '#6b7a8c';
+  new Chart(document.getElementById('hourChart'), {
+    type: 'bar',
+    data: { labels: hours.map(h => h + 'h'), datasets: [
+      { label: 'Vào', data: hours.map(h => get(h, 'i')), backgroundColor: '#1e73be', borderRadius: 6, maxBarThickness: 22 },
+      { label: 'Ra', data: hours.map(h => get(h, 'o')), backgroundColor: '#e2d51c', borderRadius: 6, maxBarThickness: 22 } ] },
+    options: { plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } } },
+  });
+</script>
+<%- include('../partials/bottom') %>

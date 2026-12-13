@@ -1,0 +1,47 @@
+<%- include('../partials/top', { extraCss: ['/css/register.css', '/css/student.css'] }) %>
+<section class="auth-wrap">
+  <div class="container">
+    <div class="auth-card">
+      <div class="auth-side">
+        <img src="<%= logo %>" alt="" class="auth-logo">
+        <div class="auth-kicker">Trường Đại học Sư phạm · ĐH Đà Nẵng</div>
+        <h1>Tài khoản vé tháng</h1>
+        <p>Đăng nhập để theo dõi hồ sơ và quản lý thẻ từ của bạn.</p>
+        <ul class="auth-feats">
+          <li><i class="bi bi-hourglass-split"></i> Xem trạng thái duyệt hồ sơ</li>
+          <li><i class="bi bi-calendar-check"></i> Kiểm tra hạn vé, số ngày còn lại</li>
+          <li><i class="bi bi-clock-history"></i> Lịch sử gửi xe và thanh toán</li>
+          <li><i class="bi bi-shield-exclamation"></i> Báo mất thẻ để khoá ngay</li>
+        </ul>
+      </div>
+      <div class="auth-form">
+        <h2>Đăng nhập sinh viên</h2>
+        <p class="text-secondary small mb-4">Dùng MSSV và mật khẩu bạn đặt khi đăng ký vé tháng.</p>
+        <% if (error) { %><div class="reg-alert rounded-3 mb-3"><i class="bi bi-exclamation-octagon-fill"></i><div><%= error %></div></div><% } %>
+        <form method="post" action="/dang-nhap" class="reg-card-plain" id="loginForm">
+          <label class="form-label" for="lMssv">Mã số sinh viên</label>
+          <div class="ic-input mb-3"><i class="bi bi-person-badge"></i>
+            <input id="lMssv" name="mssv" value="<%= mssv %>" class="form-control" inputmode="numeric" maxlength="10" required <%= mssv ? '' : 'autofocus' %> placeholder="10 chữ số trên thẻ SV" autocomplete="username"></div>
+          <label class="form-label" for="lPw">Mật khẩu</label>
+          <div class="ic-input pw mb-4"><i class="bi bi-key"></i>
+            <input id="lPw" name="password" type="password" class="form-control" required <%= mssv ? 'autofocus' : '' %> autocomplete="current-password">
+            <button type="button" class="pw-eye" aria-label="Hiện mật khẩu"><i class="bi bi-eye"></i></button></div>
+          <button class="btn btn-primary btn-lg w-100 reg-submit"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</button>
+        </form>
+        <div class="auth-alt">
+          <span>Chưa có vé tháng?</span><a href="/dang-ky" class="fw-bold">Đăng ký ngay <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="auth-alt muted"><span>Chỉ muốn xem hạn vé?</span><a href="/tra-cuu">Tra cứu nhanh</a></div>
+        <div class="auth-help"><i class="bi bi-info-circle"></i> Quên mật khẩu? Đến nhà xe, mang theo thẻ sinh viên để được cấp lại.</div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelector('.pw-eye').addEventListener('click', (e) => {
+    const i = document.getElementById('lPw'), s = i.type === 'password';
+    i.type = s ? 'text' : 'password'; e.currentTarget.innerHTML = `<i class="bi bi-eye${s ? '-slash' : ''}"></i>`;
+  });
+  document.getElementById('lMssv').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+</script>
+<%- include('../partials/bottom') %>

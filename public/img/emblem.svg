@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Biểu tượng tạm thời. Đặt logo chính thức vào public/img/logo-ued.png để thay thế -->
+  <circle cx="50" cy="50" r="48" fill="#e2d51c"/>
+  <circle cx="50" cy="50" r="41" fill="#fff"/>
+  <circle cx="50" cy="50" r="36" fill="#1e73be"/>
+  <path d="M28 64 L50 30 L72 64 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <text x="50" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="15" fill="#e2d51c">SP</text>
+</svg>

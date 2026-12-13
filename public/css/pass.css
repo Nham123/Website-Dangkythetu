@@ -1,0 +1,116 @@
+/* Mẫu thẻ gửi xe vé tháng (dùng chung: cổng, trang đăng ký, trang sinh viên)
+   Tỉ lệ thẻ chuẩn ID-1 (85,6 × 54 mm). Mọi kích thước bên trong tính theo bề rộng thẻ (cqw)
+   nên thẻ to hay nhỏ đều giữ đúng bố cục. Chỉ dùng màu đặc, không dùng gradient. */
+.pass { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1.586; border-radius: 1.1rem; overflow: hidden; isolation: isolate;
+  background: #054fa8; color: #fff; text-align: left; box-shadow: 0 18px 40px rgba(5,40,90,.25), 0 2px 6px rgba(5,40,90,.18); font-family: 'Roboto', system-ui, sans-serif; user-select: none; }
+/* Hoạ tiết: hai vòng tròn mờ và dải vàng bên trái */
+.pass::before { content: ''; position: absolute; z-index: -1; width: 78cqw; aspect-ratio: 1; border-radius: 50%; right: -24cqw; top: -38cqw; background: rgba(255,255,255,.06); }
+.pass::after { content: ''; position: absolute; z-index: -1; width: 52cqw; aspect-ratio: 1; border-radius: 50%; right: -6cqw; top: 18cqw; border: 5cqw solid rgba(255,255,255,.045); }
+.pass-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 1.6cqw; background: var(--ued-gold, #e2d51c); }
+.pass-wm { position: absolute; z-index: -1; right: 4cqw; bottom: 14cqw; width: 30cqw; opacity: .07; filter: grayscale(1) brightness(3); }
+
+.pass-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5cqw 6cqw 0 7.2cqw; }
+.pass-top { display: flex; align-items: center; gap: 2.6cqw; }
+.pass-logo { width: 10.5cqw; height: 10.5cqw; border-radius: 50%; background: #fff; padding: .5cqw; flex-shrink: 0; object-fit: cover; }
+.pass-org { line-height: 1.15; min-width: 0; }
+.pass-org small { display: block; font-size: 2.5cqw; font-weight: 700; letter-spacing: .08em; color: var(--ued-gold, #e2d51c); }
+.pass-org b { display: block; font-size: 3.5cqw; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.pass-nfc { margin-left: auto; font-size: 6.4cqw; line-height: 1; transform: rotate(90deg); opacity: .85; }
+
+.pass-title { margin-top: 3.4cqw; display: flex; align-items: center; gap: 2cqw; font-size: 2.7cqw; font-weight: 700; letter-spacing: .16em; color: rgba(255,255,255,.78); }
+.pass-tag { background: var(--ued-gold, #e2d51c); color: #2d2900; letter-spacing: .06em; font-weight: 800; font-size: 2.2cqw; padding: .35cqw 1.3cqw; border-radius: .9cqw; }
+
+.pass-mid { display: flex; align-items: center; gap: 4cqw; margin-top: 2.6cqw; }
+/* Chip vàng kiểu thẻ thông minh */
+.pass-chip { position: relative; width: 11.5cqw; height: 9cqw; border-radius: 1.6cqw; background: #d8b84b; flex-shrink: 0; box-shadow: inset 0 0 0 .35cqw rgba(0,0,0,.12); overflow: hidden; }
+.pass-chip::before { content: ''; position: absolute; left: 33%; right: 33%; top: -1px; bottom: -1px; border-left: .35cqw solid rgba(80,60,0,.35); border-right: .35cqw solid rgba(80,60,0,.35); }
+.pass-chip::after { content: ''; position: absolute; top: 33%; bottom: 33%; left: -1px; right: -1px; border-top: .35cqw solid rgba(80,60,0,.35); border-bottom: .35cqw solid rgba(80,60,0,.35); }
+.pass-who { min-width: 0; flex: 1; }
+.pass-name { font-size: 5.6cqw; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.pass-sub { display: flex; gap: 3.5cqw; font-size: 3cqw; color: rgba(255,255,255,.75); margin-top: .6cqw; white-space: nowrap; }
+.pass-sub b { color: #fff; font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.pass-fac { font-size: 2.7cqw; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3cqw; }
+
+/* Dải thông tin dưới đáy */
+.pass-foot { margin: auto -6cqw 0 -7.2cqw; padding: 3cqw 6cqw 3.4cqw 7.2cqw; background: #043b80; display: grid; grid-template-columns: auto 1fr auto; gap: 4cqw; align-items: end; }
+.pass-f span { display: block; font-size: 2.2cqw; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.6); font-weight: 600; margin-bottom: .6cqw; }
+.pass-f b { display: block; font-size: 3.3cqw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass-f small { display: block; font-size: 2.4cqw; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass-plate { display: inline-block; background: #fff; color: #111; border-radius: .9cqw; padding: .5cqw 1.6cqw; font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-weight: 800; font-size: 3.4cqw; letter-spacing: .04em; box-shadow: inset 0 0 0 .4cqw #111; white-space: nowrap; }
+.pass-plate.empty { color: #9aa7b6; box-shadow: inset 0 0 0 .4cqw #9aa7b6; }
+.pass-plate.none { font-family: 'Roboto', sans-serif; font-weight: 600; font-size: 2.8cqw; color: #475569; box-shadow: none; }
+.pass-exp { text-align: right; }
+.pass-exp b { font-variant-numeric: tabular-nums; }
+.pass-exp em { display: inline-block; font-style: normal; font-size: 2.3cqw; font-weight: 700; padding: .3cqw 1.3cqw; border-radius: 3cqw; margin-top: .6cqw; background: rgba(255,255,255,.14); }
+.pass-exp.ok em { background: #16a34a; } .pass-exp.warn em { background: #f0a20e; color: #2b1d00; } .pass-exp.bad em { background: #dc2626; }
+.pass-uid { margin-left: auto; font-family: 'Roboto Mono', ui-monospace, monospace; font-size: 2.6cqw; letter-spacing: .14em; color: rgba(255,255,255,.62); font-weight: 500; }
+
+/* Dấu đóng chéo khi thẻ bị từ chối / khoá */
+.pass-stamp { position: absolute; right: 5cqw; top: 15cqw; transform: rotate(-9deg); border: .8cqw solid #fff; color: #fff; background: rgba(220,38,38,.88);
+  font-weight: 900; font-size: 5cqw; letter-spacing: .12em; padding: .8cqw 3.4cqw; border-radius: 1.6cqw; white-space: nowrap; box-shadow: 0 1cqw 3cqw rgba(0,0,0,.25); }
+.pass.dim .pass-in { filter: grayscale(.65); opacity: .82; }
+
+/* Hiệu ứng thẻ xuất hiện khi quẹt */
+.pass.appear { animation: passIn .55s cubic-bezier(.2,.9,.25,1.15) both; }
+@keyframes passIn { from { opacity: 0; transform: perspective(900px) translateY(26px) rotateX(24deg) scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Chữ giữ chỗ (xem trước ở trang đăng ký khi chưa điền) */
+.pass .empty { color: rgba(255,255,255,.42) !important; }
+.pass-plate.empty { color: #9aa7b6 !important; }
+.pass-name, .pass-sub b, .pass-fac { transition: color .2s; }
+
+/* Dải trạng thái dưới thẻ (trang sinh viên) */
+.pass-status { margin: .9rem 0 1rem; padding: .7rem .9rem; border-radius: .8rem; background: #fff; border: 1px solid #e6ebf2; }
+.pass-status .ps-k { font-weight: 700; color: #0f2747; font-size: .9rem; }
+.pass-status .ps-k i { color: var(--ued-blue); }
+.pass-status .rc-bar { margin-top: .55rem; }
+
+/* ===== Mẫu thẻ sinh viên đã liên kết (bố cục theo thẻ sinh viên ĐHSP, màu đặc, không logo ngân hàng) ===== */
+.scard { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1.586; border-radius: 1.1rem; overflow: hidden; isolation: isolate;
+  background: #fbf8e9; color: #1f2430; text-align: left; font-family: 'Roboto', system-ui, sans-serif; user-select: none;
+  box-shadow: 0 18px 40px rgba(60,50,0,.18), 0 2px 6px rgba(60,50,0,.14); border: 1px solid #ece4bf; }
+.sc-band { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 19cqw; background: #f6ecaa; }
+.sc-wm { position: absolute; z-index: -1; left: 50%; top: 52%; width: 40cqw; transform: translate(-50%, -50%); opacity: .07; filter: sepia(1); }
+.sc-in { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 23cqw; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head park" "mid right" "foot right"; column-gap: 2cqw; padding: 3.6cqw 4cqw 3.2cqw 4.4cqw; }
+.sc-head { grid-area: head; display: flex; align-items: center; gap: 2.6cqw; }
+.sc-logo { width: 12.5cqw; height: 12.5cqw; border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 .5cqw #e7d68a; }
+.sc-org { flex: 1; text-align: center; line-height: 1.12; min-width: 0; }
+.sc-org span { display: block; font-size: 3.3cqw; font-weight: 700; letter-spacing: .05em; color: #3b4a9b; }
+.sc-org b { display: block; font-size: 3.6cqw; font-weight: 700; letter-spacing: .03em; color: #3b4a9b; white-space: nowrap; }
+.sc-org i { display: block; height: .3cqw; background: #3b4a9b; opacity: .6; margin: 1cqw 6cqw .9cqw; }
+.sc-org em { display: block; font-style: normal; font-size: 4.2cqw; font-weight: 800; letter-spacing: .06em; color: #d42a3c; }
+/* Góc phải trên: nhãn nhà xe (thẻ thật có logo ngân hàng ở đây – không vẽ lại) */
+.sc-park { grid-area: park; align-self: start; justify-self: end; display: flex; align-items: center; gap: 1.2cqw; margin-top: 1cqw; }
+.sc-park b { width: 7.2cqw; height: 7.2cqw; border-radius: 1.4cqw; background: #1e73be; color: #fff; font-weight: 900; font-size: 4.8cqw; display: flex; align-items: center; justify-content: center; }
+.sc-park span { font-size: 2.1cqw; font-weight: 800; color: #1e73be; letter-spacing: .04em; line-height: 1.15; }
+.sc-mid { grid-area: mid; display: flex; gap: 2.6cqw; align-items: center; min-height: 0; }
+.sc-left { width: 14cqw; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2cqw; position: relative; }
+.sc-tri { position: absolute; left: -2.6cqw; top: 3.4cqw; border-style: solid; border-width: 1.8cqw 2.2cqw 1.8cqw 0; border-color: transparent #3b4a9b transparent transparent; }
+.sc-chip { position: relative; width: 12cqw; height: 9.4cqw; border-radius: 1.6cqw; background: #d6b45a; box-shadow: inset 0 0 0 .35cqw rgba(90,60,0,.25); overflow: hidden; }
+.sc-chip::before { content: ''; position: absolute; left: 33%; right: 33%; top: -1px; bottom: -1px; border-left: .35cqw solid rgba(90,60,0,.4); border-right: .35cqw solid rgba(90,60,0,.4); border-radius: 40%; }
+.sc-chip::after { content: ''; position: absolute; top: 35%; bottom: 35%; left: -1px; right: -1px; border-top: .35cqw solid rgba(90,60,0,.4); border-bottom: .35cqw solid rgba(90,60,0,.4); }
+.sc-nfc { color: #3b4a9b; font-size: 7cqw; line-height: 1; transform: rotate(90deg) scaleX(-1); }
+.sc-info { min-width: 0; flex: 1; }
+.sc-name { font-size: 4.3cqw; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1b1f2a; margin-bottom: .8cqw; }
+.sc-row { display: flex; align-items: baseline; gap: 1.2cqw; font-size: 3.05cqw; line-height: 1.42; white-space: nowrap; min-width: 0; }
+.sc-row span { font-weight: 600; color: #2b3140; flex-shrink: 0; }
+.sc-row b { font-weight: 700; color: #1b1f2a; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sc-row small { font-weight: 500; color: #5b6170; font-size: 2.7cqw; }
+.sc-tone { font-style: normal; font-size: 2.3cqw; font-weight: 800; padding: .2cqw 1.2cqw; border-radius: 2cqw; background: #e6e2cc; color: #4a4630; flex-shrink: 0; }
+.sc-tone.ok { background: #16a34a; color: #fff; } .sc-tone.warn { background: #f0a20e; color: #2b1d00; } .sc-tone.bad { background: #dc2626; color: #fff; }
+.sc-right { grid-area: right; display: flex; flex-direction: column; align-items: center; gap: 1.6cqw; padding-top: 1cqw; }
+.sc-photo { width: 100%; aspect-ratio: .8; background: #cfe0f1; border: .4cqw solid #fff; box-shadow: 0 0 0 .2cqw #c9d6e6; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.sc-photo i { font-size: 20cqw; line-height: .78; color: #8fa9c6; }
+.sc-mssv { text-align: center; line-height: 1.15; }
+.sc-mssv span { display: block; font-size: 2.7cqw; font-weight: 700; color: #1b1f2a; }
+.sc-mssv b { display: block; font-size: 3.4cqw; font-weight: 800; letter-spacing: .03em; color: #1b1f2a; font-variant-numeric: tabular-nums; }
+.sc-foot { grid-area: foot; display: flex; align-items: center; gap: 2.4cqw; padding-top: 1.6cqw; }
+.sc-k { font-size: 2.3cqw; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #6b6234; }
+.sc-plate { font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 5.6cqw; font-weight: 800; letter-spacing: .06em; color: #15181f; white-space: nowrap; }
+.sc-plate.empty { color: #b9b08a; } .sc-plate.none { font-family: 'Roboto', sans-serif; font-size: 3.4cqw; letter-spacing: 0; }
+.sc-uid { margin-left: auto; font-family: 'Roboto Mono', ui-monospace, monospace; font-size: 2.4cqw; color: #6b6234; letter-spacing: .1em; white-space: nowrap; }
+.scard .empty { color: #b9b08a !important; }
+.scard.dim .sc-in { filter: grayscale(.7); opacity: .8; }
+.scard.appear { animation: passIn .55s cubic-bezier(.2,.9,.25,1.15) both; }

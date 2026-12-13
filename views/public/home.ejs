@@ -1,0 +1,94 @@
+<%- include('../partials/top') %>
+<section class="ued-hero py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge badge-gold mb-3 px-3 py-2"><i class="bi bi-broadcast"></i> Nhà xe thông minh</span>
+        <h1 class="display-6 mb-3">Gửi xe vé tháng bằng thẻ từ RFID<br>tại Trường Đại học Sư phạm</h1>
+        <p class="lead mb-4">Quẹt thẻ là qua – không phải nhận vé, trả vé hay xếp hàng giờ cao điểm. Đăng ký online, nhận thẻ tại nhà xe, theo dõi hạn vé ngay trên website.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/dang-ky" class="btn btn-warning btn-lg fw-bold px-4"><i class="bi bi-pencil-square"></i> Đăng ký ngay</a>
+          <a href="/tra-cuu" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-search"></i> Tra cứu vé</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="hero-card p-4">
+          <div class="text-uppercase fw-bold mb-3 small" style="letter-spacing:.08em">Phân luồng gửi xe</div>
+          <div class="d-flex gap-3 mb-3">
+            <div class="fs-2"><i class="bi bi-credit-card-2-front"></i></div>
+            <div><div class="fw-bold">Luồng 1 – Thẻ từ (vé tháng)</div><div class="small opacity-75">Sinh viên ĐHSP đăng ký vé tháng. Quẹt thẻ, hệ thống kiểm tra hạn vé và mở cổng.</div></div>
+          </div>
+          <div class="d-flex gap-3">
+            <div class="fs-2"><i class="bi bi-ticket-perforated"></i></div>
+            <div><div class="fw-bold">Luồng 2 – Vé giấy (theo lượt)</div><div class="small opacity-75">Sinh viên trường khác và người không đăng ký vé tháng gửi xe như hiện nay.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5" id="huong-dan">
+  <h2 class="ued-title center h4">Quy trình đăng ký và sử dụng</h2>
+  <div class="row g-4 mt-1">
+    <% const feeStu = u.firstFee(settings, 'student'), feeRfid = u.firstFee(settings, 'rfid'); %>
+    <% const steps = [
+      ['pencil-square', 'Đăng ký online', 'Điền họ tên, lớp, MSSV, khoa và biển số xe trên website.'],
+      ['clipboard-check', 'Chờ duyệt', 'Bộ phận quản lý nhà xe kiểm tra thông tin và duyệt hồ sơ.'],
+      ['credit-card-2-front', 'Nhận vé tại nhà xe', 'Mang thẻ sinh viên đến nhà xe đối chiếu. Dùng thẻ SV đóng ' + u.fmtMoney(feeStu.total) + ', nhận thẻ từ riêng đóng ' + u.fmtMoney(feeRfid.total) + '.'],
+      ['upc-scan', 'Quẹt thẻ ra vào', 'Đi Luồng 1, quẹt thẻ tại đầu đọc. Hết hạn thì gia hạn ' + u.fmtMoney(settings.monthly_fee) + '/tháng.'],
+    ]; %>
+    <% steps.forEach((s, i) => { %>
+      <div class="col-md-6 col-lg-3">
+        <div class="card h-100 p-3">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span class="step-num"><%= i + 1 %></span>
+            <i class="bi bi-<%= s[0] %> fs-3 text-ued"></i>
+          </div>
+          <h3 class="h6 fw-bold text-ued-dark text-uppercase"><%= s[1] %></h3>
+          <p class="small mb-0 text-secondary"><%= s[2] %></p>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="bg-white py-5">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5">
+        <h2 class="ued-title h4">Phí gửi xe vé tháng</h2>
+        <div class="fee-box p-4">
+          <table class="table table-borderless mb-0 fee-tbl">
+            <thead><tr><th></th><th class="text-end"><i class="bi bi-person-vcard"></i> Thẻ sinh viên <span class="fee-rec">Khuyên dùng</span></th><th class="text-end"><i class="bi bi-credit-card-2-front"></i> Thẻ từ nhà xe</th></tr></thead>
+            <tr><td>Tiền cọc <div class="small text-secondary">Hoàn lại khi kết thúc vé</div></td>
+              <td class="text-end fw-bold"><%= feeStu.deposit ? u.fmtMoney(feeStu.deposit) : 'Miễn' %></td><td class="text-end fw-bold"><%= u.fmtMoney(feeRfid.deposit) %></td></tr>
+            <tr><td>Phí gửi xe tháng đầu</td><td class="text-end fw-bold"><%= u.fmtMoney(settings.monthly_fee) %></td><td class="text-end fw-bold"><%= u.fmtMoney(settings.monthly_fee) %></td></tr>
+            <tr class="border-top"><td class="fw-bold text-ued-dark">Tổng lần đầu</td>
+              <td class="text-end fw-bold fs-5 text-ued-dark"><%= u.fmtMoney(feeStu.total) %></td><td class="text-end fw-bold fs-5 text-ued-dark"><%= u.fmtMoney(feeRfid.total) %></td></tr>
+            <tr><td>Các tháng tiếp theo</td><td class="text-end fw-bold" colspan="2"><%= u.fmtMoney(settings.monthly_fee) %>/tháng</td></tr>
+          </table>
+        </div>
+        <p class="small text-secondary mt-2 mb-0"><i class="bi bi-info-circle"></i> Mức phí đề xuất trong dự án, chưa phải mức phí chính thức của Nhà trường.</p>
+      </div>
+      <div class="col-lg-7">
+        <h2 class="ued-title h4">Câu hỏi thường gặp</h2>
+        <div class="accordion" id="faq">
+          <% const faqs = [
+            ['Quên hoặc mất thẻ thì sao?', 'Quên thẻ: bảo vệ tra cứu theo MSSV hoặc biển số và cho xe qua thủ công. Mất thẻ: đăng nhập website bấm “Báo mất thẻ” để khoá ngay, sau đó đến nhà xe cấp thẻ mới.'],
+            ['Vé hết hạn thì có lấy xe ra được không?', 'Được. Xe đã gửi vẫn ra bình thường, hệ thống nhắc gia hạn. Khi vào lần sau, thẻ hết hạn sẽ bị từ chối cho đến khi gia hạn.'],
+            ['Đổi xe khác có dùng được thẻ không?', 'Mỗi thẻ gắn với một biển số. Bảo vệ đối chiếu biển số khi lấy xe, nên đổi xe cần báo bộ phận quản lý cập nhật.'],
+            ['Thông tin cá nhân được dùng thế nào?', 'Chỉ dùng để quản lý gửi xe; chỉ bộ phận quản lý và bảo vệ được xem; không công khai hay chia sẻ cho bên khác.'],
+          ]; %>
+          <% faqs.forEach((f, i) => { %>
+            <div class="accordion-item">
+              <h3 class="accordion-header"><button class="accordion-button <%= i ? 'collapsed' : '' %> fw-medium" type="button" data-bs-toggle="collapse" data-bs-target="#faq<%= i %>"><%= f[0] %></button></h3>
+              <div id="faq<%= i %>" class="accordion-collapse collapse <%= i ? '' : 'show' %>" data-bs-parent="#faq"><div class="accordion-body small"><%= f[1] %></div></div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

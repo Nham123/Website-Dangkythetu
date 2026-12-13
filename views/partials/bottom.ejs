@@ -1,0 +1,72 @@
+</main>
+<% if (area !== 'public') { %>
+  </div>
+</div>
+<% } %>
+<% if (area === 'public') { %>
+<footer class="ued-footer mt-5">
+  <div class="container py-4">
+    <div class="row g-4">
+      <div class="col-md-5">
+        <h6>Trường Đại học Sư phạm – Đại học Đà Nẵng</h6>
+        <div><i class="bi bi-geo-alt"></i> 459 Tôn Đức Thắng, Đà Nẵng</div>
+        <div><i class="bi bi-p-circle"></i> Nhà xe sinh viên – Luồng 1: vé tháng thẻ từ · Luồng 2: vé giấy theo lượt</div>
+      </div>
+      <div class="col-md-4">
+        <h6>Phí gửi xe vé tháng</h6>
+        <div>Phí gửi xe: <strong><%= u.fmtMoney(settings.monthly_fee) %>/tháng</strong></div>
+        <div>Dùng thẻ sinh viên: cọc <strong><%= settings.student_deposit_fee ? u.fmtMoney(settings.student_deposit_fee) : 'miễn' %></strong></div>
+        <div>Nhận thẻ từ nhà xe: cọc <strong><%= u.fmtMoney(settings.deposit_fee) %></strong> (hoàn lại khi trả thẻ)</div>
+      </div>
+      <div class="col-md-3">
+        <h6>Liên kết</h6>
+        <div><a href="/dang-ky">Đăng ký vé tháng</a></div>
+        <div><a href="/tra-cuu">Tra cứu tình trạng vé</a></div>
+        <div><a href="/dang-nhap">Đăng nhập sinh viên</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot-team">
+    <div class="container">
+      <div class="ft-grid">
+        <div class="ft-about">
+          <div class="ft-k"><i class="bi bi-award"></i> Sản phẩm thi kết thúc học phần</div>
+          <div class="ft-title"><%= project.title %></div>
+          <div class="ft-meta">
+            <span><i class="bi bi-journal-bookmark"></i> Học phần: <b><%= project.course %></b></span>
+            <span><i class="bi bi-person-workspace"></i> Giảng viên: <b><%= project.lecturer %></b></span>
+            <span><i class="bi bi-mortarboard"></i> Lớp <b><%= project.className %></b> · <%= project.faculty %></span>
+          </div>
+        </div>
+        <div class="ft-members">
+          <div class="ft-k"><i class="bi bi-people-fill"></i> <%= project.group %> · Sinh viên thực hiện</div>
+          <ol>
+            <% project.members.forEach((m) => { %><li><%= m %></li><% }) %>
+          </ol>
+          <button type="button" class="ft-more" data-bs-toggle="modal" data-bs-target="#teamModal">Xem thông tin nhóm <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom py-2">
+    <div class="container text-center">
+      © <%= new Date().getFullYear() %> <%= project.group %> – Lớp <%= project.className %>, Trường Đại học Sư phạm – ĐHĐN. Sản phẩm nguyên mẫu phục vụ học tập, không phải hệ thống chính thức của Nhà trường.
+    </div>
+  </div>
+</footer>
+<%- include('team-modal') %>
+<% } %>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<% if (area !== 'public') { %>
+<script>
+  // Mở/đóng sidebar trên màn hình nhỏ
+  (function () {
+    const sb = document.getElementById('appSidebar'), bd = document.getElementById('sbBackdrop'), t = document.getElementById('sbToggle');
+    const toggle = (open) => { sb.classList.toggle('open', open); bd.classList.toggle('show', open); };
+    if (t) t.addEventListener('click', () => toggle(!sb.classList.contains('open')));
+    if (bd) bd.addEventListener('click', () => toggle(false));
+  })();
+</script>
+<% } %>
+</body>
+</html>

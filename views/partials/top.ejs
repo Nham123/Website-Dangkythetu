@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | Nhà xe thẻ từ – ĐHSP Đà Nẵng</title>
+  <link rel="icon" href="<%= logo %>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/ued.css">
+  <% if (area !== 'public') { %><link rel="stylesheet" href="/css/admin.css"><% } %>
+  <% if (typeof extraCss !== 'undefined') { [].concat(extraCss).forEach((h) => { %><link rel="stylesheet" href="<%= h %>"><% }) } %>
+</head>
+<body class="<%= area !== 'public' ? 'staff' : '' %> <%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+<% const isActive = (p, exact) => (exact ? path === p : path.startsWith(p)) ? 'active' : ''; %>
+<% if (area === 'public') { %>
+  <div class="ued-topbar py-1">
+    <div class="container d-flex justify-content-between align-items-center">
+      <span class="brand-udn">Đại học Đà Nẵng</span>
+      <div class="d-flex align-items-center">
+        <button type="button" class="team-btn" data-bs-toggle="modal" data-bs-target="#teamModal" title="Thông tin dự án và nhóm thực hiện">
+          <i class="bi bi-people-fill"></i> Nhóm 03 · Dự án</button>
+        <a class="d-none d-sm-inline" href="/tra-cuu"><i class="bi bi-search"></i> Tra cứu vé</a>
+        <a class="d-none d-sm-inline" href="/quan-tri/dang-nhap"><i class="bi bi-shield-lock"></i> Nhân viên nhà xe</a>
+      </div>
+    </div>
+  </div>
+  <header class="ued-header">
+    <nav class="navbar navbar-expand-lg py-0">
+      <div class="container">
+        <a class="ued-logo py-2" href="/">
+          <img src="<%= logo %>" alt="Logo">
+          <div>
+            <div class="l1">Đại học Đà Nẵng</div>
+            <div class="l2">Trường Đại học Sư phạm</div>
+            <div class="small text-secondary" style="font-size:.72rem">Hệ thống gửi xe vé tháng bằng thẻ từ RFID</div>
+          </div>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse justify-content-end ued-nav" id="mainNav">
+          <ul class="navbar-nav">
+            <li class="nav-item"><a class="nav-link <%= isActive('/', true) %>" href="/">Trang chủ</a></li>
+            <li class="nav-item"><a class="nav-link <%= isActive('/dang-ky') %>" href="/dang-ky">Đăng ký vé tháng</a></li>
+            <li class="nav-item"><a class="nav-link <%= isActive('/tra-cuu') %>" href="/tra-cuu">Tra cứu</a></li>
+            <li class="nav-item"><a class="nav-link" href="/#huong-dan">Hướng dẫn</a></li>
+            <% if (user && user.role === 'student') { %>
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle <%= isActive('/sinh-vien') %>" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <%= user.mssv %></a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="/sinh-vien"><i class="bi bi-credit-card-2-front"></i> Vé tháng của tôi</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li><a class="dropdown-item" href="/dang-xuat"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a></li>
+                </ul>
+              </li>
+            <% } else { %>
+              <li class="nav-item"><a class="nav-link <%= isActive('/dang-nhap') %>" href="/dang-nhap"><i class="bi bi-person-circle"></i> Đăng nhập</a></li>
+            <% } %>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+<% } else { %>
+<%- include('staff-shell') %>
+<% } %>
+<% if (area === 'public') { %>
+<main>
+<%- include('flash') %>
+<% } %>
